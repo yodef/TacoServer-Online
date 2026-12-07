@@ -4,7 +4,9 @@ local spell = Spell("instant")
 
 function spell.onCastSpell(creature, var)
 	local player = creature:getPlayer()
-	if not player then return false end
+	if not player then
+		return false
+	end
 	return StanceSystem.toggle(player, "synthesis", CONST_ME_ICEAREA)
 end
 
@@ -14,10 +16,10 @@ spell:group("support")
 spell:vocation("druid;true", "elder druid;true")
 spell:castSound(SOUND_EFFECT_TYPE_SPELL_ICE_WAVE)
 spell:id(319)
-spell:cooldown(2 * 1000)
+spell:cooldown(30 * 1000)
 spell:groupCooldown(2 * 1000)
-spell:level(60)
-spell:mana(150)
+spell:level(20)
+spell:mana(400)
 spell:isSelfTarget(true)
 spell:isAggressive(false)
 spell:isPremium(true)
@@ -31,10 +33,10 @@ spellAlias:group("support")
 spellAlias:vocation("druid;true", "elder druid;true")
 spellAlias:castSound(SOUND_EFFECT_TYPE_SPELL_ICE_WAVE)
 spellAlias:id(313)
-spellAlias:cooldown(2 * 1000)
+spellAlias:cooldown(30 * 1000)
 spellAlias:groupCooldown(2 * 1000)
-spellAlias:level(60)
-spellAlias:mana(150)
+spellAlias:level(20)
+spellAlias:mana(400)
 spellAlias:isSelfTarget(true)
 spellAlias:isAggressive(false)
 spellAlias:isPremium(true)

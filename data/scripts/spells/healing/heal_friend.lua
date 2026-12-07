@@ -16,7 +16,16 @@ local spell = Spell("instant")
 
 function spell.onCastSpell(creature, variant)
 	creature:getPosition():sendMagicEffect(CONST_ME_MAGIC_BLUE)
-	return combat:execute(creature, variant)
+	local ok = combat:execute(creature, variant)
+	if ok and StanceSystem and StanceSystem.triggerSharedConservationBounce then
+		local player = creature:getPlayer()
+		if player then
+			local target = Creature(variant:getNumber())
+			local minH, maxH = onGetFormulaValues(player, player:getLevel(), player:getMagicLevel())
+			StanceSystem.triggerSharedConservationBounce(player, target, minH, maxH)
+		end
+	end
+	return ok
 end
 
 spell:name("Heal Friend")

@@ -6,7 +6,7 @@ combat:setParameter(COMBAT_PARAM_DISPEL, CONDITION_PARALYZE)
 
 function onGetFormulaValues(player, level, maglevel)
 	local min = (level / 2.5) + (maglevel * 20)
-	local max = (level / 2.5) + (maglevel * 28) -- TODO: Formulas (TibiaWiki says x2 but need more acurracy)
+	local max = (level / 2.5) + (maglevel * 28)
 	return min, max
 end
 
@@ -20,7 +20,16 @@ function spell.onCastSpell(creature, var)
 		creature:getPosition():sendMagicEffect(CONST_ME_POFF)
 		return false
 	else
-		return combat:execute(creature, var)
+		local ok = combat:execute(creature, var)
+		if ok and StanceSystem and StanceSystem.triggerSharedConservationBounce then
+			local player = creature:getPlayer()
+			if player then
+				local target = Creature(var:getNumber())
+				local minH, maxH = onGetFormulaValues(player, player:getLevel(), player:getMagicLevel())
+				StanceSystem.triggerSharedConservationBounce(player, target, minH, maxH)
+			end
+		end
+		return ok
 	end
 end
 
