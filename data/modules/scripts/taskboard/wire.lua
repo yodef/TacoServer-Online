@@ -161,6 +161,9 @@ return function(api)
 	end
 
 	function wire.sendShop(player, state)
+		if api.rules and type(api.rules.migrateLegacyBountyPoints) == "function" then
+			api.rules.migrateLegacyBountyPoints(player)
+		end
 		local msg = NetworkMessage()
 		sendHeader(msg, api.window.shop)
 		local offers = api.config.shopOffers or {}
@@ -168,9 +171,24 @@ return function(api)
 		msg:addByte(offerCount + 1)
 		for index = 1, offerCount do
 			local offer = offers[index]
+			local offerName = tostring(offer.name or "")
+			local offerDesc = tostring(offer.description or "")
+			local offerPrice = api.getShopOfferPrice(offer) or 0
+			local offerState = api.rules.getShopOfferState(player, state, offer)
+
+			if offer.customUpgrade and api.rules and type(api.rules.getCustomUpgradeOfferData) == "function" then
+				local data = api.rules.getCustomUpgradeOfferData(player, offer)
+				if data then
+					offerName = data.name
+					offerDesc = data.description
+					offerPrice = data.price
+					offerState = data.state
+				end
+			end
+
 			msg:addByte(api.clampByte(offer.kind))
-			msg:addString(tostring(offer.name or ""))
-			msg:addString(tostring(offer.description or ""))
+			msg:addString(offerName)
+			msg:addString(offerDesc)
 			if offer.kind == api.offerKind.outfit then
 				local outfit = api.getOutfitOfferData(offer)
 				msg:addU32(api.clampU32(api.getOutfitLookType(player, offer)))
@@ -181,8 +199,8 @@ return function(api)
 			if offer.kind == api.offerKind.decoration then
 				msg:addU32(api.clampU32(offer.secondId))
 			end
-			msg:addU32(api.getShopOfferPrice(offer) or 0)
-			msg:addByte(api.clampByte(api.rules.getShopOfferState(player, state, offer)))
+			msg:addU32(api.clampU32(offerPrice))
+			msg:addByte(api.clampByte(offerState))
 		end
 
 		local storedWheelMultiplier = api.normalizeWheelMultiplier(state.wheel.multiplier)

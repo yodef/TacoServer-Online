@@ -203,6 +203,90 @@ return function(api)
 				deliverToBackpack = true,
 			},
 
+			-- Bounty Ring Upgrades (dynamic levels & prices matching !task)
+			{
+				kind = 0,
+				id = 34080,
+				name = "Bounty Ring: Task Damage",
+				description = "Increases damage dealt to your active task monsters.",
+				price = 100,
+				customUpgrade = { target = "ring", key = "damage" },
+			},
+			{
+				kind = 0,
+				id = 34080,
+				name = "Bounty Ring: Task Critical Chance",
+				description = "Chance to deal a critical strike (+50% damage) on your active task monsters.",
+				price = 200,
+				customUpgrade = { target = "ring", key = "critical" },
+			},
+			{
+				kind = 0,
+				id = 34080,
+				name = "Bounty Ring: Task Life Leech",
+				description = "Heals you for a percentage of damage dealt to your active task monsters.",
+				price = 150,
+				customUpgrade = { target = "ring", key = "leech" },
+			},
+			{
+				kind = 0,
+				id = 34080,
+				name = "Bounty Ring: Task Loot Bonus",
+				description = "Chance for extra loot drop rolls from your active task monsters.",
+				price = 300,
+				customUpgrade = { target = "ring", key = "loot" },
+			},
+			{
+				kind = 0,
+				id = 34080,
+				name = "Bounty Ring: Task & Bestiary Double Kill",
+				description = "Chance to count 2 kills instead of 1 towards active Task and Bestiary.",
+				price = 250,
+				customUpgrade = { target = "ring", key = "bestiary" },
+			},
+
+			-- Bounty Amulet Upgrades (dynamic levels & prices matching !task)
+			{
+				kind = 0,
+				id = 31268,
+				name = "Bounty Amulet: Task Physical Ward",
+				description = "Reduces physical damage taken from your active task monsters.",
+				price = 100,
+				customUpgrade = { target = "amulet", key = "defense" },
+			},
+			{
+				kind = 0,
+				id = 31268,
+				name = "Bounty Amulet: Task Elemental Ward",
+				description = "Reduces all elemental/magical damage taken from your active task monsters.",
+				price = 150,
+				customUpgrade = { target = "amulet", key = "elemental" },
+			},
+			{
+				kind = 0,
+				id = 31268,
+				name = "Bounty Amulet: Haste Ward",
+				description = "Increases your movement speed while wearing the Bounty Amulet.",
+				price = 100,
+				customUpgrade = { target = "amulet", key = "speed" },
+			},
+			{
+				kind = 0,
+				id = 31268,
+				name = "Bounty Amulet: Paralysis Immunity",
+				description = "Grants 100% immunity to paralysis effects while wearing the Bounty Amulet.",
+				price = 1500,
+				customUpgrade = { target = "amulet", key = "paralysis" },
+			},
+			{
+				kind = 0,
+				id = 31268,
+				name = "Bounty Amulet: Fear Immunity",
+				description = "Grants 100% immunity to fear effects while wearing the Bounty Amulet.",
+				price = 1500,
+				customUpgrade = { target = "amulet", key = "fear" },
+			},
+
 			-- Special Rewards & Consumables (migrated from Walter Jaeger)
 			{
 				kind = 0,

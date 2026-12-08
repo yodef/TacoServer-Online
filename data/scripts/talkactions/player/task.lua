@@ -19,10 +19,17 @@ local function openMainWindow(player)
 
 	player:registerEvent("CustomTaskKill")
 
+	-- Auto-migrate any legacy Bounty Points into Hunting Task Points (HTP)
+	local oldBp = tonumber(player:getStorageValue(65420)) or 0
+	if oldBp > 0 then
+		player:setStorageValue(65420, 0)
+		player:addTaskHuntingPoints(oldBp)
+		player:sendTextMessage(MESSAGE_LOOK, string.format("[Task System] Converted %d legacy Bounty Points into Hunting Task Points (HTP)!", oldBp))
+	end
+
 	local activeTasks = player:getActiveTasks()
 	local activeCount = #activeTasks
 	local htp = player:getTaskHuntingPoints()
-	local bp = player:getBountyPoints()
 	local ringStatus = player:hasBountyRingEquipped() and "Equipped [Active]" or "Not Equipped"
 	local amuletStatus = player:hasBountyAmuletEquipped() and "Equipped [Active]" or "Not Equipped"
 	local completedTotal = math.max(0, player:getStorageValue(TaskSystem.Storages.ranking))
@@ -32,12 +39,11 @@ local function openMainWindow(player)
 		"- Active Tasks: %d / %d\n" ..
 		"- Total Completed: %d\n" ..
 		"- Hunting Task Points (HTP): %d\n" ..
-		"- Bounty Points (BP): %d\n" ..
 		"- Bounty Ring: %s\n" ..
 		"- Bounty Amulet: %s\n\n" ..
-		"Spend your HTP directly in the Hunting Task Shop (Task Board)!\n\n" ..
+		"Spend your HTP for rewards and Bounty Ring / Amulet upgrades in the Hunting Task Shop (Task Board)!\n\n" ..
 		"Choose an action below:",
-		activeCount, TaskSystem.Config.maxActiveTasks, completedTotal, htp, bp, ringStatus, amuletStatus
+		activeCount, TaskSystem.Config.maxActiveTasks, completedTotal, htp, ringStatus, amuletStatus
 	)
 
 	local window = ModalWindow({
@@ -77,22 +83,6 @@ local function openMainWindow(player)
 	window:addChoice("Cancel an Active Task", function(p, btn, c)
 		if btn.name == "Select" then
 			TaskSystem.openCancelWindow(p)
-		end
-		return true
-	end)
-
-	-- Option 5: Bounty Ring Upgrades
-	window:addChoice("Bounty Ring Upgrades", function(p, btn, c)
-		if btn.name == "Select" then
-			TaskSystem.openBountyRingWindow(p)
-		end
-		return true
-	end)
-
-	-- Option 6: Bounty Amulet Upgrades
-	window:addChoice("Bounty Amulet Upgrades", function(p, btn, c)
-		if btn.name == "Select" then
-			TaskSystem.openBountyAmuletWindow(p)
 		end
 		return true
 	end)

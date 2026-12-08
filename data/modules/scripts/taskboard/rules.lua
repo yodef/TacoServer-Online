@@ -1097,7 +1097,110 @@ return function(api)
 		return changed
 	end
 
+	local function ensureCustomTaskSystem()
+		if not TaskSystem or not TaskSystem.BountyConfig then
+			if CORE_DIRECTORY then
+				pcall(dofile, CORE_DIRECTORY .. "/scripts/lib/task_lib.lua")
+			end
+		end
+		return TaskSystem and TaskSystem.BountyConfig
+	end
+
+	function rules.migrateLegacyBountyPoints(player)
+		if not player or type(player.getStorageValue) ~= "function" then
+			return
+		end
+		local oldBp = tonumber(player:getStorageValue(65420)) or 0
+		if oldBp > 0 then
+			player:setStorageValue(65420, 0)
+			changeTaskPoints(player, oldBp)
+			if type(player.sendTextMessage) == "function" then
+				player:sendTextMessage(MESSAGE_LOOK, string.format("[Task System] Converted %d legacy Bounty Points into Hunting Task Points (HTP) for the Hunting Task Shop!", oldBp))
+			end
+		end
+	end
+
+	function rules.getCustomUpgradeOfferData(player, offer)
+		if not offer or type(offer.customUpgrade) ~= "table" then
+			return nil
+		end
+		local cfg = ensureCustomTaskSystem()
+		if not cfg then
+			return {
+				name = tostring(offer.name or "Upgrade"),
+				description = tostring(offer.description or ""),
+				price = tonumber(offer.price) or 0,
+				state = api.offerState.notAvailable,
+				maxed = true,
+			}
+		end
+
+		local target = offer.customUpgrade.target
+		local key = offer.customUpgrade.key
+		local u, curLvl, prefix
+		if target == "ring" then
+			u = cfg.upgrades and cfg.upgrades[key]
+			curLvl = (player and player.getBountyUpgrade) and player:getBountyUpgrade(key) or 0
+			prefix = "Bounty Ring"
+		elseif target == "amulet" then
+			u = cfg.amuletUpgrades and cfg.amuletUpgrades[key]
+			curLvl = (player and player.getAmuletUpgrade) and player:getAmuletUpgrade(key) or 0
+			prefix = "Bounty Amulet"
+		end
+
+		if not u or not u.levels then
+			return {
+				name = tostring(offer.name or "Upgrade"),
+				description = tostring(offer.description or ""),
+				price = tonumber(offer.price) or 0,
+				state = api.offerState.notAvailable,
+				maxed = true,
+			}
+		end
+
+		local maxLvl = u.maxLevel or #u.levels
+		curLvl = math.max(0, math.min(curLvl, maxLvl))
+
+		if curLvl >= maxLvl then
+			local maxData = u.levels[maxLvl]
+			return {
+				name = string.format("%s: %s [MAX %d/%d]", prefix, u.name, curLvl, maxLvl),
+				description = string.format("%s Active: %s (MAXED).", u.description, maxData and maxData.desc or ""),
+				price = maxData and maxData.cost or 0,
+				state = api.offerState.bought,
+				maxed = true,
+				upgradeDef = u,
+				curLvl = curLvl,
+				maxLvl = maxLvl,
+			}
+		end
+
+		local nextLvl = curLvl + 1
+		local nextData = u.levels[nextLvl]
+		local price = nextData and nextData.cost or 0
+		local curDesc = (curLvl > 0 and u.levels[curLvl]) and string.format(" Current: %s (Lvl %d/%d).", u.levels[curLvl].desc, curLvl, maxLvl) or ""
+		local stateVal = getTaskPoints(player) >= price and api.offerState.available or api.offerState.notEnoughPoints
+
+		return {
+			name = string.format("%s: %s (Lvl %d/%d)", prefix, u.name, nextLvl, maxLvl),
+			description = string.format("%s%s Next: %s.", u.description, curDesc, nextData and nextData.desc or ""),
+			price = price,
+			state = stateVal,
+			maxed = false,
+			upgradeDef = u,
+			curLvl = curLvl,
+			nextLvl = nextLvl,
+			maxLvl = maxLvl,
+			nextData = nextData,
+			prefix = prefix,
+		}
+	end
+
 	function rules.getShopOfferState(player, state, offer)
+		if offer and offer.customUpgrade then
+			local data = rules.getCustomUpgradeOfferData(player, offer)
+			return data and data.state or api.offerState.notAvailable
+		end
 		local price = api.getShopOfferPrice(offer)
 		if price == nil then
 			return api.offerState.notAvailable
@@ -1187,7 +1290,41 @@ return function(api)
 			return false
 		end
 		local offer = offers[index + 1]
-		if not offer or rules.getShopOfferState(player, state, offer) ~= api.offerState.available then
+		if not offer then
+			return false
+		end
+		if offer.customUpgrade then
+			local data = rules.getCustomUpgradeOfferData(player, offer)
+			if not data or data.maxed or data.state ~= api.offerState.available then
+				return false
+			end
+			if not changeTaskPoints(player, -data.price) then
+				return false
+			end
+			local target = offer.customUpgrade.target
+			local key = offer.customUpgrade.key
+			local ok = false
+			if target == "ring" and player.setBountyUpgrade then
+				ok = player:setBountyUpgrade(key, data.nextLvl) == true
+			elseif target == "amulet" and player.setAmuletUpgrade then
+				ok = player:setAmuletUpgrade(key, data.nextLvl) == true
+				if ok and key == "speed" and player.updateAmuletSpeedCondition then
+					player:updateAmuletSpeedCondition()
+				end
+			end
+			if ok then
+				if type(player.getPosition) == "function" then
+					player:getPosition():sendMagicEffect(CONST_ME_MAGIC_BLUE)
+				end
+				if type(player.sendTextMessage) == "function" then
+					player:sendTextMessage(MESSAGE_LOOK, string.format("[%s] Upgraded %s to Level %d/%d (%s) for %d HTP!", data.prefix, data.upgradeDef.name, data.nextLvl, data.maxLvl, data.nextData.desc, data.price))
+				end
+				return true
+			end
+			changeTaskPoints(player, data.price)
+			return false
+		end
+		if rules.getShopOfferState(player, state, offer) ~= api.offerState.available then
 			return false
 		end
 		local price = api.getShopOfferPrice(offer)
