@@ -1746,9 +1746,6 @@
 	<npc centerx="33492" centery="32227" centerz="7" radius="1">
 		<npc name="Taegen" x="0" y="0" z="7" spawntime="60" />
 	</npc>
-	<npc centerx="32373" centery="32229" centerz="7" radius="3">
-		<npc name="Walter Jaeger" x="0" y="-1" z="7" spawntime="60" />
-	</npc>
 	<npc centerx="32389" centery="32229" centerz="7" radius="1">
 		<npc name="Donald McRonald" x="0" y="0" z="7" spawntime="60" />
 	</npc>

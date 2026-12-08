@@ -968,7 +968,8 @@ return function(api)
 		if not itemId or itemId <= 0 then
 			return nil
 		end
-		local item = game.createItem(itemId, 1)
+		local count = wrappedItemId and 1 or math.max(1, tonumber(offer.count) or 1)
+		local item = game.createItem(itemId, count)
 		if not item then
 			return nil
 		end
@@ -995,8 +996,20 @@ return function(api)
 	end
 
 	local function deliverStoreRewards(player, offer)
+		if offer.deliverToBackpack == true and type(player.addItem) == "function" then
+			local itemId = tonumber(offer.id)
+			local count = math.max(1, tonumber(offer.count) or 1)
+			if not itemId or itemId <= 0 then
+				return false
+			end
+			local added = player:addItem(itemId, count, true)
+			if added then
+				return true
+			end
+		end
+
 		local wrappedItemIds
-		if offer.kind == api.offerKind.decoration then
+		if offer.kind == api.offerKind.decoration or offer.wrapAsKit == true then
 			local primaryId = tonumber(offer.id)
 			if not primaryId or primaryId <= 0 then
 				return false

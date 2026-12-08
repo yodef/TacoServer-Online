@@ -35,7 +35,7 @@ local function openMainWindow(player)
 		"- Bounty Points (BP): %d\n" ..
 		"- Bounty Ring: %s\n" ..
 		"- Bounty Amulet: %s\n\n" ..
-		"Exchange HTP with NPC Walter Jaeger for rewards & Bounty Points!\n\n" ..
+		"Spend your HTP directly in the Hunting Task Shop (Task Board)!\n\n" ..
 		"Choose an action below:",
 		activeCount, TaskSystem.Config.maxActiveTasks, completedTotal, htp, bp, ringStatus, amuletStatus
 	)
@@ -141,7 +141,7 @@ function TaskSystem.openTasksWindow(player, categoryId)
 	local cat = TaskSystem.Categories[categoryId]
 	local window = ModalWindow({
 		title = "Tasks - " .. cat.name,
-		message = "Choose a task to accept:\n(HTP = Hunting Task Points for Walter Jaeger)",
+		message = "Choose a task to accept:\n(HTP = Hunting Task Points for the Hunting Task Shop)",
 	})
 
 	local taskList = {}
@@ -370,7 +370,7 @@ function TaskSystem.openBountyRingWindow(player)
 		"- Bounty Ring: %s\n\n" ..
 		"You will get the following upgrades once it is equiped and only against your active task monsters:\n" ..
 		"%s\n\n" ..
-		"Exchange HTP for Bounty Points with Walter Jaeger in Thais!\n\n" ..
+		"Buy Bounty Ring & rewards in the Hunting Task Shop (Task Board)!\n\n" ..
 		"Select an upgrade to purchase:",
 		bp, statusStr, table.concat(summaryLines, "\n")
 	)
@@ -457,7 +457,7 @@ function TaskSystem.openBountyAmuletWindow(player)
 		"- Bounty Amulet: %s\n\n" ..
 		"You will get the following upgrades once it is equiped and only against your active task monsters:\n" ..
 		"%s\n\n" ..
-		"Exchange HTP for Bounty Points with Walter Jaeger in Thais!\n\n" ..
+		"Buy Bounty Amulet & rewards in the Hunting Task Shop (Task Board)!\n\n" ..
 		"Select a defensive upgrade to purchase:",
 		bp, statusStr, table.concat(summaryLines, "\n")
 	)

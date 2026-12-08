@@ -968,9 +968,16 @@ function Player.claimTask(self, slotId)
 		return false, string.format("You haven't completed this task yet! [%d/%d kills]", count, task.count)
 	end
 
-	-- Award Hunting Task Points (HTP) for Walter Jaeger
+	-- Award Hunting Task Points (HTP) for the native Hunting Task Shop
 	if task.rewards.points and task.rewards.points > 0 then
 		self:addTaskHuntingPoints(task.rewards.points)
+		local tb = rawget(_G, "Taskboard")
+		if type(tb) == "table" and tb.wire and tb.state and type(tb.wire.sendBalances) == "function" then
+			pcall(function()
+				local st = tb.state.load(self)
+				tb.wire.sendBalances(self, st)
+			end)
+		end
 	end
 
 	-- Update ranking storage
