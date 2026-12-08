@@ -131,6 +131,7 @@ return function(api)
 		stateScope = "task-board",
 		stateVersion = 1,
 		preferenceSlots = 5,
+		experienceMultiplier = 15,
 		bounty = {
 			slotCount = 3,
 			maxDailyRerolls = 10,
@@ -168,15 +169,10 @@ return function(api)
 		-- This is deliberately a small, local default catalog. Servers can extend
 		-- it without changing packet writers or purchase logic.
 		weeklyItems = {
-			{ id = 3031, min = 50, max = 250 },
-			{ id = 3582, min = 10, max = 40 },
-			{ id = 3577, min = 10, max = 40 },
-			{ id = 3592, min = 10, max = 40 },
-			{ id = 3601, min = 10, max = 40 },
-			{ id = 3578, min = 10, max = 40 },
-			{ id = 3600, min = 10, max = 40 },
-			{ id = 3586, min = 10, max = 40 },
-			{ id = 3583, min = 10, max = 40 },
+			{ id = 3031, min = 50, max = 250 }, -- gold coin
+			{ id = 22722, min = 20, max = 60 }, -- copper token
+			{ id = 22516, min = 5, max = 15 }, -- silver token
+			{ id = 22721, min = 1, max = 5 }, -- gold token
 		},
 		-- Only item and wheel offers are enabled by default so a fresh server does
 		-- not promise mount/outfit ids that its own data pack may not contain.

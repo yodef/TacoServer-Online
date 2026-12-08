@@ -17,3 +17,17 @@ if f then
 		Game.reload(RELOAD_TYPE_SCRIPTS)
 	end
 end
+
+local modTrigger = "/tmp/trigger_reload_modules"
+local mf = io.open(modTrigger, "r")
+if mf then
+	mf:close()
+	os.remove(modTrigger)
+	rawset(_G, "Taskboard", nil)
+	if Game and Game.reload and RELOAD_TYPE_MODULES then
+		if logger and logger.info then
+			logger.info("[HOTRELOAD] Triggering Game.reload(RELOAD_TYPE_MODULES)...")
+		end
+		Game.reload(RELOAD_TYPE_MODULES)
+	end
+end

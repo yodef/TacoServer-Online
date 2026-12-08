@@ -153,14 +153,19 @@ return function(api)
 					current = required
 				end
 
+				local marker = integer(task.marker, api.taskKind.normal, api.taskKind.gold)
+				local expVal = integer(task.experience, 0, 0xFFFFFFFF)
+				if api.rules and type(api.rules.calculateBountyExperience) == "function" then
+					expVal = api.rules.calculateBountyExperience(state.bounty.difficulty, required, marker)
+				end
 				local normalized = {
 					raceId = raceId,
 					required = required,
-					experience = integer(task.experience, 0, 0xFFFFFFFF),
+					experience = expVal,
 					bountyPoints = integer(task.bountyPoints, 0, 0xFF),
 					current = current,
 					state = taskState,
-					marker = integer(task.marker, api.taskKind.normal, api.taskKind.gold),
+					marker = marker,
 				}
 				if taskState == api.taskState.notSelected then
 					table.insert(options, normalized)

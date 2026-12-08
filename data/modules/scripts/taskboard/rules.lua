@@ -300,7 +300,15 @@ return function(api)
 		if not itemTask and settings.weeklyKillCap > 0 then
 			experience = math.min(experience, settings.weeklyKillCap)
 		end
-		return api.clampU32(experience)
+		local expMult = math.max(1, api.toFiniteNumber(api.config.experienceMultiplier, 1))
+		return api.clampU32(math.floor(experience * expMult))
+	end
+
+	function rules.calculateBountyExperience(difficulty, required, kind)
+		local settings = difficultySettings(difficulty)
+		local multiplier = taskMultiplier(kind)
+		local expMult = math.max(1, api.toFiniteNumber(api.config.experienceMultiplier, 1))
+		return api.clampU32(math.floor(settings.experienceFactor * required) * multiplier * expMult)
 	end
 
 	local function refreshWeeklyExperience(player, state)
@@ -327,7 +335,7 @@ return function(api)
 			table.insert(state.bounty.tasks, {
 				raceId = entry.raceId,
 				required = required,
-				experience = api.clampU32(math.floor(settings.experienceFactor * required) * multiplier),
+				experience = rules.calculateBountyExperience(difficulty, required, kind),
 				bountyPoints = api.clampByte(settings.points * multiplier),
 				current = 0,
 				state = api.taskState.notSelected,
