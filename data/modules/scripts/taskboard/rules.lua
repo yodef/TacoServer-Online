@@ -1165,11 +1165,17 @@ return function(api)
 			shortName = "Double Kill"
 		end
 
+		local tag = target == "ring" and "[Ring Upgrade]" or "[Amulet Upgrade]"
+		local scopeText = target == "ring" and "vs active task monsters." or "while wearing Amulet."
+		if key == "defense" or key == "elemental" then
+			scopeText = "vs active task monsters."
+		end
+
 		if curLvl >= maxLvl then
 			local maxData = u.levels[maxLvl]
 			return {
 				name = maxLvl > 1 and string.format("%s [MAX %d/%d]", shortName, curLvl, maxLvl) or string.format("%s [MAX]", shortName),
-				description = string.format("[UPGRADE] %s: %s Active: %s (MAXED).", prefix, u.description, maxData and maxData.desc or ""),
+				description = string.format("%s\nActive: %s (MAXED)\n%s", tag, maxData and maxData.desc or "", scopeText),
 				price = maxData and maxData.cost or 0,
 				state = api.offerState.bought,
 				maxed = true,
@@ -1182,12 +1188,17 @@ return function(api)
 		local nextLvl = curLvl + 1
 		local nextData = u.levels[nextLvl]
 		local price = nextData and nextData.cost or 0
-		local curDesc = (curLvl > 0 and u.levels[curLvl]) and string.format(" Current: %s (%d/%d).", u.levels[curLvl].desc, curLvl, maxLvl) or ""
+		local descText
+		if curLvl > 0 and u.levels[curLvl] then
+			descText = string.format("%s\nNow: %s\nNext: %s", tag, u.levels[curLvl].desc, nextData and nextData.desc or "")
+		else
+			descText = string.format("%s\nNext: %s\n%s", tag, nextData and nextData.desc or "", scopeText)
+		end
 		local stateVal = getTaskPoints(player) >= price and api.offerState.available or api.offerState.notEnoughPoints
 
 		return {
 			name = maxLvl > 1 and string.format("%s (Lvl %d/%d)", shortName, nextLvl, maxLvl) or shortName,
-			description = string.format("[UPGRADE] %s: %s%s Next: %s.", prefix, u.description, curDesc, nextData and nextData.desc or ""),
+			description = descText,
 			price = price,
 			state = stateVal,
 			maxed = false,
