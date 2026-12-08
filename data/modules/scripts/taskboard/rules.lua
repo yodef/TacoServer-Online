@@ -1141,11 +1141,11 @@ return function(api)
 		if target == "ring" then
 			u = cfg.upgrades and cfg.upgrades[key]
 			curLvl = (player and player.getBountyUpgrade) and player:getBountyUpgrade(key) or 0
-			prefix = "[UPGRADE] Ring"
+			prefix = "Bounty Ring"
 		elseif target == "amulet" then
 			u = cfg.amuletUpgrades and cfg.amuletUpgrades[key]
 			curLvl = (player and player.getAmuletUpgrade) and player:getAmuletUpgrade(key) or 0
-			prefix = "[UPGRADE] Amulet"
+			prefix = "Bounty Amulet"
 		end
 
 		if not u or not u.levels then
@@ -1160,12 +1160,16 @@ return function(api)
 
 		local maxLvl = u.maxLevel or #u.levels
 		curLvl = math.max(0, math.min(curLvl, maxLvl))
+		local shortName = u.name
+		if shortName == "Task & Bestiary Double Kill" then
+			shortName = "Double Kill"
+		end
 
 		if curLvl >= maxLvl then
 			local maxData = u.levels[maxLvl]
 			return {
-				name = string.format("%s: %s [MAX %d/%d]", prefix, u.name, curLvl, maxLvl),
-				description = string.format("%s Active: %s (MAXED).", u.description, maxData and maxData.desc or ""),
+				name = maxLvl > 1 and string.format("%s [MAX %d/%d]", shortName, curLvl, maxLvl) or string.format("%s [MAX]", shortName),
+				description = string.format("[UPGRADE] %s: %s Active: %s (MAXED).", prefix, u.description, maxData and maxData.desc or ""),
 				price = maxData and maxData.cost or 0,
 				state = api.offerState.bought,
 				maxed = true,
@@ -1178,12 +1182,12 @@ return function(api)
 		local nextLvl = curLvl + 1
 		local nextData = u.levels[nextLvl]
 		local price = nextData and nextData.cost or 0
-		local curDesc = (curLvl > 0 and u.levels[curLvl]) and string.format(" Current: %s (Lvl %d/%d).", u.levels[curLvl].desc, curLvl, maxLvl) or ""
+		local curDesc = (curLvl > 0 and u.levels[curLvl]) and string.format(" Current: %s (%d/%d).", u.levels[curLvl].desc, curLvl, maxLvl) or ""
 		local stateVal = getTaskPoints(player) >= price and api.offerState.available or api.offerState.notEnoughPoints
 
 		return {
-			name = string.format("%s: %s (Lvl %d/%d)", prefix, u.name, nextLvl, maxLvl),
-			description = string.format("%s%s Next: %s.", u.description, curDesc, nextData and nextData.desc or ""),
+			name = maxLvl > 1 and string.format("%s (Lvl %d/%d)", shortName, nextLvl, maxLvl) or shortName,
+			description = string.format("[UPGRADE] %s: %s%s Next: %s.", prefix, u.description, curDesc, nextData and nextData.desc or ""),
 			price = price,
 			state = stateVal,
 			maxed = false,
