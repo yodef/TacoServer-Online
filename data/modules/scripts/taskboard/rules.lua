@@ -1141,11 +1141,11 @@ return function(api)
 		if target == "ring" then
 			u = cfg.upgrades and cfg.upgrades[key]
 			curLvl = (player and player.getBountyUpgrade) and player:getBountyUpgrade(key) or 0
-			prefix = "Bounty Ring"
+			prefix = "[UPGRADE] Ring"
 		elseif target == "amulet" then
 			u = cfg.amuletUpgrades and cfg.amuletUpgrades[key]
 			curLvl = (player and player.getAmuletUpgrade) and player:getAmuletUpgrade(key) or 0
-			prefix = "Bounty Amulet"
+			prefix = "[UPGRADE] Amulet"
 		end
 
 		if not u or not u.levels then

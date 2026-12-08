@@ -169,10 +169,84 @@ return function(api)
 		-- This is deliberately a small, local default catalog. Servers can extend
 		-- it without changing packet writers or purchase logic.
 		weeklyItems = {
-			{ id = 3031, min = 50, max = 250 }, -- gold coin
+			-- System Tokens (no gold coin, no platinum token)
 			{ id = 22722, min = 20, max = 60 }, -- copper token
 			{ id = 22516, min = 5, max = 15 }, -- silver token
 			{ id = 22721, min = 1, max = 5 }, -- gold token
+
+			-- Imbuement Creature Products (buyable from NPC Elane)
+			{ id = 10281, min = 15, max = 40 }, -- tarantula egg
+			{ id = 11489, min = 15, max = 40 }, -- mantassin tail
+			{ id = 40529, min = 5, max = 15 }, -- gold-brocaded cloth
+			{ id = 9633, min = 5, max = 15 }, -- bloody pincers
+			{ id = 9636, min = 5, max = 15 }, -- fiery heart
+			{ id = 5920, min = 10, max = 25 }, -- green dragon scale
+			{ id = 5954, min = 5, max = 15 }, -- demon horn
+			{ id = 9686, min = 15, max = 40 }, -- swamp grass
+			{ id = 9640, min = 15, max = 40 }, -- poisonous slime
+			{ id = 21194, min = 5, max = 15 }, -- slime heart
+			{ id = 9661, min = 10, max = 25 }, -- frosty heart
+			{ id = 21801, min = 15, max = 40 }, -- seacrest hair
+			{ id = 9650, min = 5, max = 15 }, -- polar bear paw
+			{ id = 21975, min = 5, max = 15 }, -- peacock feather fan
+			{ id = 11484, min = 15, max = 40 }, -- pile of grave earth
+			{ id = 9647, min = 10, max = 25 }, -- demonic skeletal hand
+			{ id = 10420, min = 5, max = 15 }, -- petrified scream
+			{ id = 9685, min = 15, max = 40 }, -- vampire teeth
+			{ id = 9663, min = 5, max = 15 }, -- piece of dead brain
+			{ id = 11444, min = 10, max = 25 }, -- protective charm
+			{ id = 11466, min = 10, max = 25 }, -- flask of embalming fluid
+			{ id = 22007, min = 10, max = 25 }, -- gloom wolf fur
+			{ id = 9660, min = 5, max = 15 }, -- mystical hourglass
+			{ id = 17823, min = 15, max = 40 }, -- piece of swampling wood
+			{ id = 11702, min = 5, max = 15 }, -- brimstone fangs
+			{ id = 9694, min = 5, max = 15 }, -- snake skin
+			{ id = 5877, min = 10, max = 25 }, -- green dragon leather
+			{ id = 16131, min = 5, max = 15 }, -- blazing bones
+			{ id = 11658, min = 5, max = 15 }, -- draken sulphur
+			{ id = 10295, min = 10, max = 25 }, -- winter wolf fur
+			{ id = 10307, min = 10, max = 25 }, -- thick fur
+			{ id = 14012, min = 5, max = 15 }, -- deepling warts
+			{ id = 9644, min = 10, max = 25 }, -- wyvern talisman
+			{ id = 14079, min = 10, max = 25 }, -- crawler head plating
+			{ id = 9665, min = 5, max = 15 }, -- wyrm scales
+			{ id = 9639, min = 10, max = 25 }, -- cultish robe
+			{ id = 9638, min = 10, max = 25 }, -- cultish mask
+			{ id = 10304, min = 10, max = 25 }, -- hellspawn tail
+			{ id = 22053, min = 10, max = 25 }, -- wereboar hooves
+			{ id = 23507, min = 5, max = 15 }, -- crystallized anger
+			{ id = 28567, min = 5, max = 15 }, -- quill
+			{ id = 17458, min = 15, max = 40 }, -- damselfly wing
+			{ id = 10302, min = 15, max = 40 }, -- compass
+			{ id = 14081, min = 10, max = 25 }, -- waspoid wing
+			{ id = 25694, min = 15, max = 40 }, -- fairy wings
+			{ id = 11492, min = 10, max = 25 }, -- rope belt
+			{ id = 20200, min = 5, max = 15 }, -- silencer claws
+			{ id = 22730, min = 5, max = 15 }, -- some grimeleech wings
+			{ id = 25702, min = 10, max = 25 }, -- little bowl of myrrh
+			{ id = 20205, min = 5, max = 15 }, -- goosebump leather
+			{ id = 10196, min = 10, max = 25 }, -- orc tooth
+			{ id = 11447, min = 10, max = 25 }, -- battle stone
+			{ id = 21200, min = 5, max = 15 }, -- moohtant horn
+			{ id = 9691, min = 15, max = 40 }, -- lion's mane
+			{ id = 21202, min = 10, max = 25 }, -- mooh'tah shells
+			{ id = 9654, min = 5, max = 15 }, -- war crystal
+			{ id = 9657, min = 15, max = 40 }, -- cyclops toe
+			{ id = 22189, min = 5, max = 15 }, -- ogre nose ring
+			{ id = 10405, min = 5, max = 15 }, -- warmaster's wristguard
+			{ id = 11464, min = 15, max = 40 }, -- elven scouting glass
+			{ id = 18994, min = 10, max = 25 }, -- elven hoof
+			{ id = 10298, min = 5, max = 15 }, -- metal spike
+			{ id = 9641, min = 15, max = 40 }, -- piece of scarab shell
+			{ id = 11703, min = 10, max = 25 }, -- brimstone shell
+			{ id = 20199, min = 5, max = 15 }, -- frazzle skin
+			{ id = 9635, min = 15, max = 40 }, -- elvish talisman
+			{ id = 11452, min = 5, max = 15 }, -- broken shamanic staff
+			{ id = 10309, min = 5, max = 15 }, -- strand of medusa hair
+			{ id = 23508, min = 5, max = 15 }, -- energy vein
+			{ id = 18993, min = 15, max = 40 }, -- rorc feather
+			{ id = 10311, min = 5, max = 15 }, -- sabretooth
+			{ id = 22728, min = 5, max = 15 }, -- vexclaw talon
 		},
 		-- Only item and wheel offers are enabled by default so a fresh server does
 		-- not promise mount/outfit ids that its own data pack may not contain.
@@ -201,90 +275,6 @@ return function(api)
 				description = "Equip while hunting active !task monsters for defensive wards, paralysis & fear immunity.",
 				price = 2000,
 				deliverToBackpack = true,
-			},
-
-			-- Bounty Ring Upgrades (dynamic levels & prices matching !task)
-			{
-				kind = 0,
-				id = 34080,
-				name = "Bounty Ring: Task Damage",
-				description = "Increases damage dealt to your active task monsters.",
-				price = 100,
-				customUpgrade = { target = "ring", key = "damage" },
-			},
-			{
-				kind = 0,
-				id = 34080,
-				name = "Bounty Ring: Task Critical Chance",
-				description = "Chance to deal a critical strike (+50% damage) on your active task monsters.",
-				price = 200,
-				customUpgrade = { target = "ring", key = "critical" },
-			},
-			{
-				kind = 0,
-				id = 34080,
-				name = "Bounty Ring: Task Life Leech",
-				description = "Heals you for a percentage of damage dealt to your active task monsters.",
-				price = 150,
-				customUpgrade = { target = "ring", key = "leech" },
-			},
-			{
-				kind = 0,
-				id = 34080,
-				name = "Bounty Ring: Task Loot Bonus",
-				description = "Chance for extra loot drop rolls from your active task monsters.",
-				price = 300,
-				customUpgrade = { target = "ring", key = "loot" },
-			},
-			{
-				kind = 0,
-				id = 34080,
-				name = "Bounty Ring: Task & Bestiary Double Kill",
-				description = "Chance to count 2 kills instead of 1 towards active Task and Bestiary.",
-				price = 250,
-				customUpgrade = { target = "ring", key = "bestiary" },
-			},
-
-			-- Bounty Amulet Upgrades (dynamic levels & prices matching !task)
-			{
-				kind = 0,
-				id = 31268,
-				name = "Bounty Amulet: Task Physical Ward",
-				description = "Reduces physical damage taken from your active task monsters.",
-				price = 100,
-				customUpgrade = { target = "amulet", key = "defense" },
-			},
-			{
-				kind = 0,
-				id = 31268,
-				name = "Bounty Amulet: Task Elemental Ward",
-				description = "Reduces all elemental/magical damage taken from your active task monsters.",
-				price = 150,
-				customUpgrade = { target = "amulet", key = "elemental" },
-			},
-			{
-				kind = 0,
-				id = 31268,
-				name = "Bounty Amulet: Haste Ward",
-				description = "Increases your movement speed while wearing the Bounty Amulet.",
-				price = 100,
-				customUpgrade = { target = "amulet", key = "speed" },
-			},
-			{
-				kind = 0,
-				id = 31268,
-				name = "Bounty Amulet: Paralysis Immunity",
-				description = "Grants 100% immunity to paralysis effects while wearing the Bounty Amulet.",
-				price = 1500,
-				customUpgrade = { target = "amulet", key = "paralysis" },
-			},
-			{
-				kind = 0,
-				id = 31268,
-				name = "Bounty Amulet: Fear Immunity",
-				description = "Grants 100% immunity to fear effects while wearing the Bounty Amulet.",
-				price = 1500,
-				customUpgrade = { target = "amulet", key = "fear" },
 			},
 
 			-- Special Rewards & Consumables (migrated from Walter Jaeger)
@@ -542,6 +532,94 @@ return function(api)
 				description = "House decoration kit: Gold Hunter Trophy.",
 				price = 25000,
 				wrapAsKit = true,
+			},
+
+			-- =================================================================
+			-- BOUNTY RING UPGRADES (separate section at end, distinct scroll/gem icons)
+			-- =================================================================
+			{
+				kind = 0,
+				id = 51460, -- powerful slash scroll
+				name = "[UPGRADE] Ring: Task Damage",
+				description = "Increases damage dealt to your active task monsters.",
+				price = 100,
+				customUpgrade = { target = "ring", key = "damage" },
+			},
+			{
+				kind = 0,
+				id = 51462, -- powerful strike scroll
+				name = "[UPGRADE] Ring: Task Critical Chance",
+				description = "Chance to deal a critical strike (+50% damage) on your active task monsters.",
+				price = 200,
+				customUpgrade = { target = "ring", key = "critical" },
+			},
+			{
+				kind = 0,
+				id = 51464, -- powerful vampirism scroll
+				name = "[UPGRADE] Ring: Task Life Leech",
+				description = "Heals you for a percentage of damage dealt to your active task monsters.",
+				price = 150,
+				customUpgrade = { target = "ring", key = "leech" },
+			},
+			{
+				kind = 0,
+				id = 49373, -- greater spiritualist gem
+				name = "[UPGRADE] Ring: Task Loot Bonus",
+				description = "Chance for extra loot drop rolls from your active task monsters.",
+				price = 300,
+				customUpgrade = { target = "ring", key = "loot" },
+			},
+			{
+				kind = 0,
+				id = 51458, -- powerful reap scroll
+				name = "[UPGRADE] Ring: Task & Bestiary Double Kill",
+				description = "Chance to count 2 kills instead of 1 towards active Task and Bestiary.",
+				price = 250,
+				customUpgrade = { target = "ring", key = "bestiary" },
+			},
+
+			-- =================================================================
+			-- BOUNTY AMULET UPGRADES (separate section at end, distinct scroll icons)
+			-- =================================================================
+			{
+				kind = 0,
+				id = 51445, -- powerful blockade scroll
+				name = "[UPGRADE] Amulet: Task Physical Ward",
+				description = "Reduces physical damage taken from your active task monsters.",
+				price = 100,
+				customUpgrade = { target = "amulet", key = "defense" },
+			},
+			{
+				kind = 0,
+				id = 51449, -- powerful dragon hide scroll
+				name = "[UPGRADE] Amulet: Task Elemental Ward",
+				description = "Reduces all elemental/magical damage taken from your active task monsters.",
+				price = 150,
+				customUpgrade = { target = "amulet", key = "elemental" },
+			},
+			{
+				kind = 0,
+				id = 51463, -- powerful swiftness scroll
+				name = "[UPGRADE] Amulet: Haste Ward",
+				description = "Increases your movement speed while wearing the Bounty Amulet.",
+				price = 100,
+				customUpgrade = { target = "amulet", key = "speed" },
+			},
+			{
+				kind = 0,
+				id = 51466, -- powerful vibrancy scroll
+				name = "[UPGRADE] Amulet: Paralysis Immunity",
+				description = "Grants 100% immunity to paralysis effects while wearing the Bounty Amulet.",
+				price = 1500,
+				customUpgrade = { target = "amulet", key = "paralysis" },
+			},
+			{
+				kind = 0,
+				id = 51448, -- powerful demon presence scroll
+				name = "[UPGRADE] Amulet: Fear Immunity",
+				description = "Grants 100% immunity to fear effects while wearing the Bounty Amulet.",
+				price = 1500,
+				customUpgrade = { target = "amulet", key = "fear" },
 			},
 		},
 		soulpit = {
