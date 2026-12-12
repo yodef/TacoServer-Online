@@ -897,7 +897,7 @@ function Player.isTaskActive(self, taskId)
 	return false
 end
 
-function Player.canStartTask(self, taskId)
+function Player.canStartCustomTask(self, taskId)
 	local task = TaskSystem.Tasks[taskId]
 	if not task then
 		return false, "Task does not exist."
@@ -920,7 +920,7 @@ function Player.canStartTask(self, taskId)
 end
 
 function Player.startTask(self, taskId)
-	local canStart, reason = self:canStartTask(taskId)
+	local canStart, reason = self:canStartCustomTask(taskId)
 	if not canStart then
 		return false, reason
 	end
