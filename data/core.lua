@@ -5,6 +5,18 @@ dofile(CORE_DIRECTORY .. "/global.lua")
 dofile(CORE_DIRECTORY .. "/libs/libs.lua")
 dofile(CORE_DIRECTORY .. "/stages.lua")
 
+-- Sync runtime worldType on SIGHUP config reload
+if Game and Game.setWorldType and configManager and configKeys and configKeys.WORLD_TYPE then
+	local wt = tostring(configManager.getString(configKeys.WORLD_TYPE) or ""):lower()
+	if wt == "no-pvp" and WORLD_TYPE_NO_PVP then
+		Game.setWorldType(WORLD_TYPE_NO_PVP)
+	elseif (wt == "pvp" or wt == "retro-pvp" or wt == "expert-pvp") and WORLD_TYPE_PVP then
+		Game.setWorldType(WORLD_TYPE_PVP)
+	elseif wt == "pvp-enforced" and WORLD_TYPE_PVP_ENFORCED then
+		Game.setWorldType(WORLD_TYPE_PVP_ENFORCED)
+	end
+end
+
 local triggerFile = "/tmp/trigger_reload_scripts"
 local f = io.open(triggerFile, "r")
 if f then
