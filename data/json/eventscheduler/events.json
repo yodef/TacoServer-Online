@@ -1,6 +1,25 @@
 {
     "events": [
         {
+            "name": "Double Exp & Respawn",
+            "startdate": "12/11/2026",
+            "enddate": "12/20/2026",
+            "ingame": {
+                "exprate": 200,
+                "spawnrate": 200
+            },
+            "description": "Double experience (2x) and double monster respawn rate (2x) event!",
+            "colors": {
+                "colordark": "#002d00",
+                "colorlight": "#004400"
+            },
+            "details": {
+                "displaypriority": 10,
+                "isseasonal": 0,
+                "specialevent": 1
+            }
+        },
+        {
             "name": "Double Exp & Skills",
             "startdate": "10/31/2026",
             "enddate": "11/16/2026",
