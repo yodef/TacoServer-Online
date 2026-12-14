@@ -12,7 +12,7 @@ combatInitial:setArea(createCombatArea(AREA_CIRCLE3X3))
 
 function onGetFormulaValues(player, level, maglevel)
 	local grade = getDeathEchoGrade(player)
-	local mult = (grade >= 2) and 1.12 or 1.0
+	local mult = ((grade >= 2) and 1.12 or 1.0) * 0.70
 	local min = ((level / 5) + (maglevel * 5.0) + 30) * mult
 	local max = ((level / 5) + (maglevel * 7.5) + 50) * mult
 	return -min, -max
@@ -27,7 +27,7 @@ combatEcho:setArea(createCombatArea(AREA_CIRCLE3X3))
 
 function onGetEchoFormulaValues(player, level, maglevel)
 	local grade = getDeathEchoGrade(player)
-	local mult = (grade >= 2) and 1.12 or 1.0
+	local mult = ((grade >= 2) and 1.12 or 1.0) * 0.70
 	local min = (((level / 5) + (maglevel * 5.0) + 30) * 0.50) * mult
 	local max = (((level / 5) + (maglevel * 7.5) + 50) * 0.50) * mult
 	return -min, -max
