@@ -238,7 +238,7 @@ function TaskSystem.openActiveTasksWindow(player)
 	return true
 end
 
-function TaskSystem.openClaimWindow(player)
+function TaskSystem.openClaimWindow(player, justClaimed)
 	local active = player:getActiveTasks()
 	local completed = {}
 	for _, a in ipairs(active) do
@@ -248,6 +248,24 @@ function TaskSystem.openClaimWindow(player)
 	end
 
 	if #completed == 0 then
+		if justClaimed then
+			local window = ModalWindow({
+				title = "Task System - Reward Claimed!",
+				message = string.format(
+					"You completed %s and received +%d Hunting Task Points!\n\nTotal Hunting Task Points (HTP): %d\n\nSpend your HTP in the Hunting Task Shop (Task Board).",
+					justClaimed.name,
+					justClaimed.points or 0,
+					player:getTaskHuntingPoints()
+				),
+			})
+			window:addButton("Back", function(p) TaskSystem.openMainWindow(p) end)
+			window:addButton("Close")
+			window:setDefaultEnterButton(0)
+			window:setDefaultEscapeButton(1)
+			window:sendToPlayer(player)
+			return true
+		end
+
 		local window = ModalWindow({
 			title = "Task System - Claim Rewards",
 			message = "You don't have any completed tasks ready to claim yet!\n\nKeep hunting and check back once you reach the required kill count.",
@@ -260,9 +278,19 @@ function TaskSystem.openClaimWindow(player)
 		return true
 	end
 
+	local header = "Select a completed task to claim your rewards:"
+	if justClaimed then
+		header = string.format(
+			"Claimed %s (+%d HTP)! Total HTP: %d\n\nSelect another completed task to claim:",
+			justClaimed.name,
+			justClaimed.points or 0,
+			player:getTaskHuntingPoints()
+		)
+	end
+
 	local window = ModalWindow({
 		title = "Task System - Claim Rewards",
-		message = "Select a completed task to claim your rewards:",
+		message = header,
 	})
 
 	for _, c in ipairs(completed) do
@@ -271,9 +299,10 @@ function TaskSystem.openClaimWindow(player)
 			if btn.name == "Claim" then
 				local success, taskOrErr = p:claimTask(c.slotId)
 				if success then
-					p:sendTextMessage(MESSAGE_LOOK, string.format("[Tasks] Completed %s! You received %d Hunting Task Points.", taskOrErr.name, taskOrErr.rewards.points or 0))
+					local pts = taskOrErr.rewards.points or 0
+					p:sendTextMessage(MESSAGE_LOOK, string.format("[Tasks] Completed %s! You received %d Hunting Task Points.", taskOrErr.name, pts))
 					p:getPosition():sendMagicEffect(CONST_ME_FIREWORK_YELLOW)
-					TaskSystem.openClaimWindow(p)
+					TaskSystem.openClaimWindow(p, { name = taskOrErr.name, points = pts })
 				else
 					p:sendTextMessage(MESSAGE_STATUS, taskOrErr)
 					TaskSystem.openMainWindow(p)
