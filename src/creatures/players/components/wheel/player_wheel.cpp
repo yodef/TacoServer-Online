@@ -1986,6 +1986,14 @@ uint16_t PlayerWheel::getExtraPoints() const {
 		totalBonus += static_cast<uint16_t>(std::min<int32_t>(monkQuestBonus, 0xFFFF));
 	}
 
+	const auto rebirthWheelBonus = m_player.kv()->scoped("rebirth")->get("wheel_bonus");
+	if (rebirthWheelBonus.has_value()) {
+		const auto configuredBonus = rebirthWheelBonus->getNumber();
+		if (std::isfinite(configuredBonus) && configuredBonus > 0.0) {
+			totalBonus += static_cast<uint32_t>(std::min<double>(std::floor(configuredBonus), 65535.0));
+		}
+	}
+
 	return static_cast<uint16_t>(std::min<uint32_t>(totalBonus, std::numeric_limits<uint16_t>::max()));
 }
 

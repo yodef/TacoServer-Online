@@ -69,6 +69,18 @@ local function handleCreatureDescription(inspectedThing, lookDistance)
 		end
 	end
 
+	if inspectedThing:isPlayer() and type(inspectedThing.getRebirths) == "function" then
+		local rb = inspectedThing:getRebirths()
+		if rb > 0 then
+			local replaced, count = descriptionText:gsub("(%(Level %d+%))", "%1 [Rebirth " .. rb .. "]", 1)
+			if count > 0 then
+				descriptionText = replaced
+			else
+				descriptionText = descriptionText .. string.format("\nRebirths: %d.", rb)
+			end
+		end
+	end
+
 	return "You see " .. descriptionText
 end
 

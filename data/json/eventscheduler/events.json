@@ -3,7 +3,7 @@
         {
             "name": "Double Exp & Respawn",
             "startdate": "12/11/2026",
-            "enddate": "12/20/2026",
+            "enddate": "01/31/2027",
             "ingame": {
                 "exprate": 200,
                 "spawnrate": 200
