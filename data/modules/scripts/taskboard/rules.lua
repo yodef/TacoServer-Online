@@ -300,14 +300,14 @@ return function(api)
 		if not itemTask and settings.weeklyKillCap > 0 then
 			experience = math.min(experience, settings.weeklyKillCap)
 		end
-		local expMult = math.max(1, api.toFiniteNumber(api.config.experienceMultiplier, 1))
+		local expMult = api.getExperienceMultiplier()
 		return api.clampU32(math.floor(experience * expMult))
 	end
 
 	function rules.calculateBountyExperience(difficulty, required, kind)
 		local settings = difficultySettings(difficulty)
 		local multiplier = taskMultiplier(kind)
-		local expMult = math.max(1, api.toFiniteNumber(api.config.experienceMultiplier, 1))
+		local expMult = api.getExperienceMultiplier()
 		return api.clampU32(math.floor(settings.experienceFactor * required) * multiplier * expMult)
 	end
 

@@ -132,6 +132,10 @@ return function(api)
 		stateVersion = 1,
 		preferenceSlots = 5,
 		experienceMultiplier = 15,
+		experienceMultiplierByWorld = {
+			["tacoserver"] = 15,
+			["tacoserver rebirth"] = 3,
+		},
 		bounty = {
 			slotCount = 3,
 			maxDailyRerolls = 10,
@@ -743,6 +747,20 @@ return function(api)
 	function api.getUpgradeCost(level)
 		level = clamp(level, 0, api.config.upgrades.maxLevel)
 		return api.clampU16(api.config.upgrades.baseCost + (level * api.config.upgrades.costPerLevel))
+	end
+
+	function api.getExperienceMultiplier()
+		local byWorld = api.config and api.config.experienceMultiplierByWorld
+		if type(byWorld) == "table" and configManager and configKeys and configKeys.SERVER_NAME then
+			local serverName = tostring(configManager.getString(configKeys.SERVER_NAME) or ""):lower()
+			if byWorld[serverName] then
+				return math.max(1, api.toFiniteNumber(byWorld[serverName], 1))
+			end
+			if serverName:find("rebirth", 1, true) and byWorld["tacoserver rebirth"] then
+				return math.max(1, api.toFiniteNumber(byWorld["tacoserver rebirth"], 1))
+			end
+		end
+		return math.max(1, api.toFiniteNumber(api.config and api.config.experienceMultiplier, 1))
 	end
 
 	function api.getWheelPrice(multiplier)
