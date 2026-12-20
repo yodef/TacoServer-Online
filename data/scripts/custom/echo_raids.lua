@@ -10,10 +10,9 @@ EchoRaids = EchoRaids or {}
 EchoRaids.Config = {
 	spawnChance = 3,                 -- 3% chance per eligible kill
 	playerCooldownSeconds = 60,      -- Cooldown per player between rift spawns
-	riftItemId = 33791,              -- active spirit vortex
-	riftActionId = 65700,            -- MoveEvent Action ID
+	riftItemId = 23574,              -- vortex (zero MoveEvent conflicts)
+	riftActionId = 54789,            -- Valid uint16_t (< 65535) unused Action ID
 	riftLifetimeSeconds = 60,        -- Rift expires if not stepped on within 60s
-	riftPulseMs = 2000,              -- Yellow sparkling light animation interval
 	waveDespawnSeconds = 300,        -- Auto-clean abandoned Echo Raid monsters after 5 min
 	-- Wave weights (total = 100)
 	weights = {
@@ -51,12 +50,10 @@ local function sendOrangeTextAt(pos, text)
 	end
 end
 
-local function sendYellowSparkleEffect(pos, isInitial)
+local function sendYellowSparkleEffect(pos)
 	pos:sendMagicEffect(CONST_ME_SPARKLING)
 	pos:sendMagicEffect(CONST_ME_HOLYAREA)
-	if isInitial then
-		pos:sendMagicEffect(CONST_ME_YELLOW_ENERGY_SPARK)
-	end
+	pos:sendMagicEffect(CONST_ME_YELLOW_ENERGY_SPARK)
 end
 
 local function isWalkableNonPzTile(pos)
@@ -139,23 +136,6 @@ local function removeRiftAt(key, expired)
 	end
 end
 
-local function pulseRift(key)
-	local rift = EchoRaids.activeRifts[key]
-	if not rift then
-		return
-	end
-	if os.time() >= rift.expiresAt then
-		removeRiftAt(key, true)
-		return
-	end
-	rift.pulseCount = (rift.pulseCount or 0) + 1
-	sendYellowSparkleEffect(rift.pos, false)
-	if rift.pulseCount % 3 == 0 then
-		sendOrangeTextAt(rift.pos, string.format("ECHO RAID: %s!", rift.monsterName))
-	end
-	addEvent(pulseRift, EchoRaids.Config.riftPulseMs, key)
-end
-
 local function createEchoRift(pos, monsterName, forcedWaveType)
 	local key = posKey(pos)
 	if EchoRaids.activeRifts[key] then
@@ -169,17 +149,33 @@ local function createEchoRift(pos, monsterName, forcedWaveType)
 
 	riftItem:setActionId(EchoRaids.Config.riftActionId)
 	local riftPos = Position(pos.x, pos.y, pos.z)
+	local token = os.time() .. ":" .. math.random(100000, 999999)
 	EchoRaids.activeRifts[key] = {
+		token = token,
 		monsterName = monsterName,
 		pos = riftPos,
-		expiresAt = os.time() + EchoRaids.Config.riftLifetimeSeconds,
 		forcedWaveType = forcedWaveType,
-		pulseCount = 0,
 	}
 
-	sendYellowSparkleEffect(riftPos, true)
+	-- Play yellow sparkling animation ONCE on spawn, and show floating orange text twice (now + 3.5s)
+	sendYellowSparkleEffect(riftPos)
 	sendOrangeTextAt(riftPos, string.format("ECHO RAID: %s!", monsterName))
-	addEvent(pulseRift, EchoRaids.Config.riftPulseMs, key)
+
+	addEvent(function(k, tok)
+		local r = EchoRaids.activeRifts[k]
+		if r and r.token == tok then
+			sendOrangeTextAt(r.pos, string.format("ECHO RAID: %s!", r.monsterName))
+		end
+	end, 3500, key, token)
+
+	-- Auto-expire after 60s if nobody steps into it
+	addEvent(function(k, tok)
+		local r = EchoRaids.activeRifts[k]
+		if r and r.token == tok then
+			removeRiftAt(k, true)
+		end
+	end, EchoRaids.Config.riftLifetimeSeconds * 1000, key, token)
+
 	return true
 end
 
@@ -260,7 +256,7 @@ local function spawnEchoWave(player, centerPos, monsterName, forcedWaveType)
 		return
 	end
 
-	sendYellowSparkleEffect(centerPos, true)
+	sendYellowSparkleEffect(centerPos)
 
 	if waveType == "swarm" then
 		sendOrangeTextAt(centerPos, string.format("ECHO RAID SWARM! %dx %s!", spawned, monsterName))
@@ -283,17 +279,28 @@ function riftStepIn.onStepIn(creature, item, position, fromPosition)
 		return true
 	end
 
-	local key = posKey(position)
+	local itemPos = item and item:getPosition() or position
+	local key = posKey(itemPos)
 	local rift = EchoRaids.activeRifts[key]
 	if not rift then
-		item:remove()
+		key = posKey(position)
+		rift = EchoRaids.activeRifts[key]
+	end
+	if not rift then
+		if item then
+			item:remove()
+		end
 		return true
 	end
 
 	local monsterName = rift.monsterName
 	local forcedWaveType = rift.forcedWaveType
-	removeRiftAt(key, false)
-	spawnEchoWave(player, position, monsterName, forcedWaveType)
+	local riftPos = rift.pos
+	EchoRaids.activeRifts[key] = nil
+	if item then
+		item:remove()
+	end
+	spawnEchoWave(player, riftPos, monsterName, forcedWaveType)
 	return true
 end
 
@@ -494,13 +501,17 @@ function echoRaidCmd.onSay(player, words, param)
 		return true
 	end
 
-	-- Place the rift 1 SQM in front of the GOD so they can inspect it before stepping in
 	local targetPos = player:getPosition()
 	local frontPos = Position(targetPos.x, targetPos.y, targetPos.z)
 	frontPos:getNextPosition(player:getDirection(), 1)
 
 	local tile = Tile(frontPos)
 	local spawnPos = (tile and tile:getGround() and not tile:hasProperty(CONST_PROP_IMMOVABLEBLOCKSOLID)) and frontPos or targetPos
+	local spawnTile = Tile(spawnPos)
+	if spawnTile and spawnTile:hasFlag(TILESTATE_PROTECTIONZONE) then
+		player:sendCancelMessage("Step outside Protection Zone first so Echo Raid monsters can spawn.")
+		return true
+	end
 
 	local ok, err = createEchoRift(spawnPos, mType:getName(), forcedWave)
 	if not ok then
