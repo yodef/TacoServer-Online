@@ -13,6 +13,7 @@ EchoRaids.Config = {
 	riftItemId = 33791,              -- active spirit vortex
 	riftActionId = 65700,            -- MoveEvent Action ID
 	riftLifetimeSeconds = 60,        -- Rift expires if not stepped on within 60s
+	riftPulseMs = 2000,              -- Yellow sparkling light animation interval
 	waveDespawnSeconds = 300,        -- Auto-clean abandoned Echo Raid monsters after 5 min
 	-- Wave weights (total = 100)
 	weights = {
@@ -38,6 +39,24 @@ EchoRaids.playerCooldowns = EchoRaids.playerCooldowns or {}
 
 local function posKey(pos)
 	return string.format("%d:%d:%d", pos.x, pos.y, pos.z)
+end
+
+local function sendOrangeTextAt(pos, text)
+	local spectators = Game.getSpectators(pos, false, true, 9, 9, 7, 7)
+	if not spectators then
+		return
+	end
+	for _, spectator in ipairs(spectators) do
+		spectator:say(text, TALKTYPE_MONSTER_SAY, false, spectator, pos)
+	end
+end
+
+local function sendYellowSparkleEffect(pos, isInitial)
+	pos:sendMagicEffect(CONST_ME_SPARKLING)
+	pos:sendMagicEffect(CONST_ME_HOLYAREA)
+	if isInitial then
+		pos:sendMagicEffect(CONST_ME_YELLOW_ENERGY_SPARK)
+	end
 end
 
 local function isWalkableNonPzTile(pos)
@@ -90,7 +109,6 @@ local function findSpawnPositions(centerPos, count, maxRadius)
 		table.insert(positions, candidates[i])
 	end
 
-	-- If tight corridor, allow reusing centerPos / valid candidates as fallback (Game.createMonster force-finds nearest tile)
 	while #positions < count do
 		if #candidates > 0 then
 			table.insert(positions, candidates[math.random(#candidates)])
@@ -130,8 +148,39 @@ local function pulseRift(key)
 		removeRiftAt(key, true)
 		return
 	end
-	rift.pos:sendMagicEffect(CONST_ME_TELEPORT)
-	addEvent(pulseRift, 3000, key)
+	rift.pulseCount = (rift.pulseCount or 0) + 1
+	sendYellowSparkleEffect(rift.pos, false)
+	if rift.pulseCount % 3 == 0 then
+		sendOrangeTextAt(rift.pos, string.format("ECHO RAID: %s!", rift.monsterName))
+	end
+	addEvent(pulseRift, EchoRaids.Config.riftPulseMs, key)
+end
+
+local function createEchoRift(pos, monsterName, forcedWaveType)
+	local key = posKey(pos)
+	if EchoRaids.activeRifts[key] then
+		return false, "An Echo Raid rift already exists on that tile."
+	end
+
+	local riftItem = Game.createItem(EchoRaids.Config.riftItemId, 1, pos)
+	if not riftItem then
+		return false, "Could not create the Echo Raid rift at that position."
+	end
+
+	riftItem:setActionId(EchoRaids.Config.riftActionId)
+	local riftPos = Position(pos.x, pos.y, pos.z)
+	EchoRaids.activeRifts[key] = {
+		monsterName = monsterName,
+		pos = riftPos,
+		expiresAt = os.time() + EchoRaids.Config.riftLifetimeSeconds,
+		forcedWaveType = forcedWaveType,
+		pulseCount = 0,
+	}
+
+	sendYellowSparkleEffect(riftPos, true)
+	sendOrangeTextAt(riftPos, string.format("ECHO RAID: %s!", monsterName))
+	addEvent(pulseRift, EchoRaids.Config.riftPulseMs, key)
+	return true
 end
 
 local function scheduleDespawn(monsterId)
@@ -159,9 +208,9 @@ local function rollWaveType()
 	end
 end
 
-local function spawnEchoWave(player, centerPos, monsterName)
+local function spawnEchoWave(player, centerPos, monsterName, forcedWaveType)
 	local cfg = EchoRaids.Config
-	local waveType = rollWaveType()
+	local waveType = forcedWaveType or rollWaveType()
 	local count = cfg.swarmCount
 	if waveType == "influenced" then
 		count = cfg.influencedCount
@@ -201,33 +250,24 @@ local function spawnEchoWave(player, centerPos, monsterName)
 					monster:getPosition():sendMagicEffect(CONST_ME_FIREAREA)
 				end
 			else
-				monster:getPosition():sendMagicEffect(CONST_ME_TELEPORT)
+				monster:getPosition():sendMagicEffect(CONST_ME_HOLYAREA)
 			end
 		end
 	end
 
 	if spawned == 0 then
-		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "[Echo Raid] The rift collapsed before any creatures could emerge.")
+		sendOrangeTextAt(centerPos, "The Echo Raid rift collapsed!")
 		return
 	end
 
-	centerPos:sendMagicEffect(CONST_ME_ENERGYAREA)
+	sendYellowSparkleEffect(centerPos, true)
 
 	if waveType == "swarm" then
-		player:sendTextMessage(
-			MESSAGE_EVENT_ADVANCE,
-			string.format("[Echo Raid - Swarm] %dx %s have emerged from the rift!", spawned, monsterName)
-		)
+		sendOrangeTextAt(centerPos, string.format("ECHO RAID SWARM! %dx %s!", spawned, monsterName))
 	elseif waveType == "influenced" then
-		player:sendTextMessage(
-			MESSAGE_EVENT_ADVANCE,
-			string.format("[Echo Raid - Influenced] %dx Influenced %s (tiers %d-%d) have emerged from the rift!", spawned, monsterName, cfg.influencedMinStack, cfg.influencedMaxStack)
-		)
+		sendOrangeTextAt(centerPos, string.format("ECHO RAID INFLUENCED! %dx %s (Tier %d-%d)!", spawned, monsterName, cfg.influencedMinStack, cfg.influencedMaxStack))
 	else
-		player:sendTextMessage(
-			MESSAGE_EVENT_ADVANCE,
-			string.format("[Echo Raid - Fiendish] %dx Fiendish %s have emerged! Defeat the Black-Skulled Leader for +%d Charm Points!", spawned, monsterName, cfg.fiendishLeaderCharmPoints)
-		)
+		sendOrangeTextAt(centerPos, string.format("ECHO RAID FIENDISH! %dx %s - Kill the Black-Skull Leader (+%d Charm Pts)!", spawned, monsterName, cfg.fiendishLeaderCharmPoints))
 	end
 end
 
@@ -251,8 +291,9 @@ function riftStepIn.onStepIn(creature, item, position, fromPosition)
 	end
 
 	local monsterName = rift.monsterName
+	local forcedWaveType = rift.forcedWaveType
 	removeRiftAt(key, false)
-	spawnEchoWave(player, position, monsterName)
+	spawnEchoWave(player, position, monsterName, forcedWaveType)
 	return true
 end
 
@@ -303,7 +344,6 @@ function fiendishDeath.onDeath(creature, corpse, killer, mostDamageKiller, unjus
 		return true
 	end
 
-	-- Resolve main killer player
 	local killerPlayer = nil
 	if killer then
 		if killer:isPlayer() then
@@ -383,12 +423,10 @@ function echoKill.onKill(player, target, lastHit)
 		return true
 	end
 
-	-- Ignore summons / familiars
 	if target:getMaster() ~= nil then
 		return true
 	end
 
-	-- Prevent Echo Raid monsters from chaining more Echo Raids
 	if EchoRaids.spawnedMonsters[target:getId()] then
 		return true
 	end
@@ -398,14 +436,12 @@ function echoKill.onKill(player, target, lastHit)
 		return true
 	end
 
-	-- Ignore boss rooms / arenas / PZ / no-logout tiles
 	local pos = target:getPosition()
 	local tile = Tile(pos)
 	if not tile or tile:hasFlag(TILESTATE_PROTECTIONZONE) or tile:hasFlag(TILESTATE_HOUSE) or tile:hasFlag(TILESTATE_NOLOGOUT) then
 		return true
 	end
 
-	-- Check player cooldown
 	local now = os.time()
 	local guid = player:getGuid()
 	local cdUntil = EchoRaids.playerCooldowns[guid] or 0
@@ -413,44 +449,76 @@ function echoKill.onKill(player, target, lastHit)
 		return true
 	end
 
-	-- Roll 3% chance
 	if math.random(100) > EchoRaids.Config.spawnChance then
 		return true
 	end
 
-	-- Avoid overlapping an existing rift on the same tile
-	local key = posKey(pos)
-	if EchoRaids.activeRifts[key] then
-		return true
+	local ok = createEchoRift(pos, target:getName(), nil)
+	if ok then
+		EchoRaids.playerCooldowns[guid] = now + EchoRaids.Config.playerCooldownSeconds
 	end
-
-	local riftItem = Game.createItem(EchoRaids.Config.riftItemId, 1, pos)
-	if not riftItem then
-		return true
-	end
-
-	riftItem:setActionId(EchoRaids.Config.riftActionId)
-	EchoRaids.playerCooldowns[guid] = now + EchoRaids.Config.playerCooldownSeconds
-	EchoRaids.activeRifts[key] = {
-		monsterName = target:getName(),
-		pos = Position(pos.x, pos.y, pos.z),
-		expiresAt = now + EchoRaids.Config.riftLifetimeSeconds,
-		ownerGuid = guid,
-	}
-
-	pos:sendMagicEffect(CONST_ME_TELEPORT)
-	player:sendTextMessage(
-		MESSAGE_EVENT_ADVANCE,
-		string.format("[Echo Raid] A rift of %s has appeared! Step into it within %ds to unleash the raid!", target:getName(), EchoRaids.Config.riftLifetimeSeconds)
-	)
-	addEvent(pulseRift, 3000, key)
 	return true
 end
 
 echoKill:register()
 
 -- =============================================================================
--- 5. AUTO-REGISTER ON LOGIN (AND FOR ONLINE PLAYERS ON RELOAD)
+-- 5. GOD COMMAND: !echoraid <Monster>[, swarm|influenced|fiendish]
+-- =============================================================================
+local echoRaidCmd = TalkAction("!echoraid", "/echoraid")
+
+function echoRaidCmd.onSay(player, words, param)
+	param = (param or ""):gsub("^%s*(.-)%s*$", "%1")
+	if param == "" then
+		player:sendCancelMessage("Usage: !echoraid <Monster Name> [, swarm | influenced | fiendish]")
+		return true
+	end
+
+	local monsterInput = param
+	local forcedWave = nil
+	local commaPos = param:find(",")
+	if commaPos then
+		monsterInput = param:sub(1, commaPos - 1):gsub("^%s*(.-)%s*$", "%1")
+		local modeInput = param:sub(commaPos + 1):gsub("^%s*(.-)%s*$", "%1"):lower()
+		if modeInput == "swarm" or modeInput == "influenced" or modeInput == "fiendish" then
+			forcedWave = modeInput
+		elseif modeInput ~= "" then
+			player:sendCancelMessage("Invalid mode. Use: swarm, influenced, or fiendish.")
+			return true
+		end
+	end
+
+	local mType = MonsterType(monsterInput)
+	if not mType then
+		player:sendCancelMessage(string.format("Monster '%s' not found.", monsterInput))
+		return true
+	end
+
+	-- Place the rift 1 SQM in front of the GOD so they can inspect it before stepping in
+	local targetPos = player:getPosition()
+	local frontPos = Position(targetPos.x, targetPos.y, targetPos.z)
+	frontPos:getNextPosition(player:getDirection(), 1)
+
+	local tile = Tile(frontPos)
+	local spawnPos = (tile and tile:getGround() and not tile:hasProperty(CONST_PROP_IMMOVABLEBLOCKSOLID)) and frontPos or targetPos
+
+	local ok, err = createEchoRift(spawnPos, mType:getName(), forcedWave)
+	if not ok then
+		player:sendCancelMessage(err or "Failed to create Echo Raid rift.")
+		return true
+	end
+
+	local modeLabel = forcedWave and (" [" .. forcedWave .. "]") or " [random 40/40/20]"
+	player:sendTextMessage(MESSAGE_STATUS, string.format("[Echo Raid] Spawned rift for %s%s.", mType:getName(), modeLabel))
+	return true
+end
+
+echoRaidCmd:separator(" ")
+echoRaidCmd:groupType("god")
+echoRaidCmd:register()
+
+-- =============================================================================
+-- 6. AUTO-REGISTER ON LOGIN (AND FOR ONLINE PLAYERS ON RELOAD)
 -- =============================================================================
 local echoLogin = CreatureEvent("EchoRaidLogin")
 echoLogin:type("login")
