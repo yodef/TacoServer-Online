@@ -1,0 +1,469 @@
+-- TacoServer Echo Raids System (Shared across Classic & Rebirth)
+-- Randomly spawns an Echo Raid rift on eligible monster kills (3% chance).
+-- Stepping into the rift triggers one of 3 waves of the same creature:
+--   40% Swarm:      15 normal creatures
+--   40% Influenced:  8 Influenced creatures (random stack 1..10)
+--   20% Fiendish:    5 Fiendish creatures, 1 Black-Skulled Leader (+15 Charm Points on kill)
+
+EchoRaids = EchoRaids or {}
+
+EchoRaids.Config = {
+	spawnChance = 3,                 -- 3% chance per eligible kill
+	playerCooldownSeconds = 60,      -- Cooldown per player between rift spawns
+	riftItemId = 33791,              -- active spirit vortex
+	riftActionId = 65700,            -- MoveEvent Action ID
+	riftLifetimeSeconds = 60,        -- Rift expires if not stepped on within 60s
+	waveDespawnSeconds = 300,        -- Auto-clean abandoned Echo Raid monsters after 5 min
+	-- Wave weights (total = 100)
+	weights = {
+		swarm = 40,
+		influenced = 40,
+		fiendish = 20,
+	},
+	-- Wave sizes & settings
+	swarmCount = 15,
+	influencedCount = 8,
+	influencedMinStack = 1,
+	influencedMaxStack = 10,         -- Canary supports Influenced stacks 1..14 (15 = Fiendish)
+	fiendishCount = 5,
+	fiendishLeaderCharmPoints = 15,
+	sliverItemId = 37109,
+	partyShareDistance = 30,
+}
+
+EchoRaids.activeRifts = EchoRaids.activeRifts or {}
+EchoRaids.spawnedMonsters = EchoRaids.spawnedMonsters or {}
+EchoRaids.fiendishLeaders = EchoRaids.fiendishLeaders or {}
+EchoRaids.playerCooldowns = EchoRaids.playerCooldowns or {}
+
+local function posKey(pos)
+	return string.format("%d:%d:%d", pos.x, pos.y, pos.z)
+end
+
+local function isWalkableNonPzTile(pos)
+	local tile = Tile(pos)
+	if not tile then
+		return false
+	end
+	if tile:hasFlag(TILESTATE_PROTECTIONZONE) or tile:hasFlag(TILESTATE_HOUSE) or tile:hasFlag(TILESTATE_NOLOGOUT) then
+		return false
+	end
+	if not tile:getGround() then
+		return false
+	end
+	if tile:hasProperty(CONST_PROP_IMMOVABLEBLOCKSOLID) or tile:hasProperty(CONST_PROP_BLOCKPATH) then
+		return false
+	end
+	if tile:getTopCreature() then
+		return false
+	end
+	return true
+end
+
+local function findSpawnPositions(centerPos, count, maxRadius)
+	local positions = {}
+	local used = {}
+	local candidates = {}
+
+	for radius = 1, maxRadius do
+		for dx = -radius, radius do
+			for dy = -radius, radius do
+				if math.abs(dx) == radius or math.abs(dy) == radius then
+					local p = Position(centerPos.x + dx, centerPos.y + dy, centerPos.z)
+					local k = posKey(p)
+					if not used[k] and isWalkableNonPzTile(p) then
+						used[k] = true
+						table.insert(candidates, p)
+					end
+				end
+			end
+		end
+	end
+
+	-- Shuffle candidates for organic spread around the player
+	for i = #candidates, 2, -1 do
+		local j = math.random(i)
+		candidates[i], candidates[j] = candidates[j], candidates[i]
+	end
+
+	for i = 1, math.min(count, #candidates) do
+		table.insert(positions, candidates[i])
+	end
+
+	-- If tight corridor, allow reusing centerPos / valid candidates as fallback (Game.createMonster force-finds nearest tile)
+	while #positions < count do
+		if #candidates > 0 then
+			table.insert(positions, candidates[math.random(#candidates)])
+		else
+			table.insert(positions, centerPos)
+		end
+	end
+
+	return positions
+end
+
+local function removeRiftAt(key, expired)
+	local rift = EchoRaids.activeRifts[key]
+	if not rift then
+		return
+	end
+	EchoRaids.activeRifts[key] = nil
+
+	local tile = Tile(rift.pos)
+	if tile then
+		local item = tile:getItemById(EchoRaids.Config.riftItemId)
+		if item and item:getActionId() == EchoRaids.Config.riftActionId then
+			item:remove()
+		end
+		if expired then
+			rift.pos:sendMagicEffect(CONST_ME_POFF)
+		end
+	end
+end
+
+local function pulseRift(key)
+	local rift = EchoRaids.activeRifts[key]
+	if not rift then
+		return
+	end
+	if os.time() >= rift.expiresAt then
+		removeRiftAt(key, true)
+		return
+	end
+	rift.pos:sendMagicEffect(CONST_ME_TELEPORT)
+	addEvent(pulseRift, 3000, key)
+end
+
+local function scheduleDespawn(monsterId)
+	addEvent(function(mid)
+		EchoRaids.spawnedMonsters[mid] = nil
+		EchoRaids.fiendishLeaders[mid] = nil
+		local m = Monster(mid)
+		if m and not m:isRemoved() then
+			m:getPosition():sendMagicEffect(CONST_ME_POFF)
+			m:remove()
+		end
+	end, EchoRaids.Config.waveDespawnSeconds * 1000, monsterId)
+end
+
+local function rollWaveType()
+	local w = EchoRaids.Config.weights
+	local total = w.swarm + w.influenced + w.fiendish
+	local roll = math.random(1, total)
+	if roll <= w.swarm then
+		return "swarm"
+	elseif roll <= (w.swarm + w.influenced) then
+		return "influenced"
+	else
+		return "fiendish"
+	end
+end
+
+local function spawnEchoWave(player, centerPos, monsterName)
+	local cfg = EchoRaids.Config
+	local waveType = rollWaveType()
+	local count = cfg.swarmCount
+	if waveType == "influenced" then
+		count = cfg.influencedCount
+	elseif waveType == "fiendish" then
+		count = cfg.fiendishCount
+	end
+
+	local positions = findSpawnPositions(centerPos, count, 6)
+	local spawned = 0
+	local leaderSpawned = false
+
+	for i = 1, count do
+		local spawnPos = positions[i] or centerPos
+		local monster = Game.createMonster(monsterName, spawnPos, true, true)
+		if monster then
+			spawned = spawned + 1
+			local mid = monster:getId()
+			EchoRaids.spawnedMonsters[mid] = true
+			monster:registerEvent("EchoRaidMonsterCleanup")
+			scheduleDespawn(mid)
+
+			if waveType == "influenced" then
+				local stack = math.random(cfg.influencedMinStack, cfg.influencedMaxStack)
+				monster:setForgeStack(stack)
+				monster:registerEvent("ForgeSystemMonster")
+				monster:getPosition():sendMagicEffect(CONST_ME_MAGIC_BLUE)
+			elseif waveType == "fiendish" then
+				monster:setForgeStack(15)
+				monster:registerEvent("ForgeSystemMonster")
+				monster:registerEvent("EchoRaidFiendishDeath")
+				if not leaderSpawned then
+					leaderSpawned = true
+					EchoRaids.fiendishLeaders[mid] = true
+					monster:setSkull(SKULL_BLACK)
+					monster:getPosition():sendMagicEffect(CONST_ME_MORTAREA)
+				else
+					monster:getPosition():sendMagicEffect(CONST_ME_FIREAREA)
+				end
+			else
+				monster:getPosition():sendMagicEffect(CONST_ME_TELEPORT)
+			end
+		end
+	end
+
+	if spawned == 0 then
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "[Echo Raid] The rift collapsed before any creatures could emerge.")
+		return
+	end
+
+	centerPos:sendMagicEffect(CONST_ME_ENERGYAREA)
+
+	if waveType == "swarm" then
+		player:sendTextMessage(
+			MESSAGE_EVENT_ADVANCE,
+			string.format("[Echo Raid - Swarm] %dx %s have emerged from the rift!", spawned, monsterName)
+		)
+	elseif waveType == "influenced" then
+		player:sendTextMessage(
+			MESSAGE_EVENT_ADVANCE,
+			string.format("[Echo Raid - Influenced] %dx Influenced %s (tiers %d-%d) have emerged from the rift!", spawned, monsterName, cfg.influencedMinStack, cfg.influencedMaxStack)
+		)
+	else
+		player:sendTextMessage(
+			MESSAGE_EVENT_ADVANCE,
+			string.format("[Echo Raid - Fiendish] %dx Fiendish %s have emerged! Defeat the Black-Skulled Leader for +%d Charm Points!", spawned, monsterName, cfg.fiendishLeaderCharmPoints)
+		)
+	end
+end
+
+-- =============================================================================
+-- 1. STEP-IN EVENT ON THE ECHO RAID RIFT
+-- =============================================================================
+local riftStepIn = MoveEvent()
+riftStepIn:type("stepin")
+
+function riftStepIn.onStepIn(creature, item, position, fromPosition)
+	local player = creature:getPlayer()
+	if not player then
+		return true
+	end
+
+	local key = posKey(position)
+	local rift = EchoRaids.activeRifts[key]
+	if not rift then
+		item:remove()
+		return true
+	end
+
+	local monsterName = rift.monsterName
+	removeRiftAt(key, false)
+	spawnEchoWave(player, position, monsterName)
+	return true
+end
+
+riftStepIn:aid(EchoRaids.Config.riftActionId)
+riftStepIn:register()
+
+-- =============================================================================
+-- 2. CLEANUP EVENT FOR ALL ECHO RAID MONSTERS
+-- =============================================================================
+local cleanupDeath = CreatureEvent("EchoRaidMonsterCleanup")
+cleanupDeath:type("death")
+
+function cleanupDeath.onDeath(creature, corpse, killer, mostDamageKiller, unjustified, mostDamageUnjustified)
+	if creature then
+		EchoRaids.spawnedMonsters[creature:getId()] = nil
+	end
+	return true
+end
+
+cleanupDeath:register()
+
+-- =============================================================================
+-- 3. FIENDISH DEATH EVENT (SLIVERS + LEADER +15 CHARM POINTS)
+-- =============================================================================
+local fiendishDeath = CreatureEvent("EchoRaidFiendishDeath")
+fiendishDeath:type("death")
+
+function fiendishDeath.onDeath(creature, corpse, killer, mostDamageKiller, unjustified, mostDamageUnjustified)
+	if not creature then
+		return true
+	end
+
+	local mid = creature:getId()
+	local isLeader = EchoRaids.fiendishLeaders[mid] == true
+	EchoRaids.fiendishLeaders[mid] = nil
+
+	-- Drop Slivers into the corpse (matching Canary native Fiendish sliver drop)
+	if corpse and corpse:isContainer() then
+		local minSlivers = (configManager and configKeys and configKeys.FORGE_MIN_SLIVERS and configManager.getNumber(configKeys.FORGE_MIN_SLIVERS)) or 3
+		local maxSlivers = (configManager and configKeys and configKeys.FORGE_MAX_SLIVERS and configManager.getNumber(configKeys.FORGE_MAX_SLIVERS)) or 7
+		if minSlivers <= 0 then minSlivers = 3 end
+		if maxSlivers < minSlivers then maxSlivers = minSlivers end
+		local sliverCount = math.random(minSlivers, maxSlivers)
+		corpse:addItem(EchoRaids.Config.sliverItemId, sliverCount)
+	end
+
+	if not isLeader then
+		return true
+	end
+
+	-- Resolve main killer player
+	local killerPlayer = nil
+	if killer then
+		if killer:isPlayer() then
+			killerPlayer = killer
+		elseif killer:getMaster() and killer:getMaster():isPlayer() then
+			killerPlayer = killer:getMaster()
+		end
+	end
+	if not killerPlayer and mostDamageKiller then
+		if mostDamageKiller:isPlayer() then
+			killerPlayer = mostDamageKiller
+		elseif mostDamageKiller:getMaster() and mostDamageKiller:getMaster():isPlayer() then
+			killerPlayer = mostDamageKiller:getMaster()
+		end
+	end
+
+	if not killerPlayer then
+		return true
+	end
+
+	local recipients = {}
+	local seen = {}
+	local deathPos = creature:getPosition()
+	local party = killerPlayer:getParty()
+
+	if party and party:isSharedExperienceActive() then
+		local leader = party:getLeader()
+		if leader and not seen[leader:getGuid()] then
+			local lpos = leader:getPosition()
+			if lpos.z == deathPos.z and lpos:getDistance(deathPos) <= EchoRaids.Config.partyShareDistance then
+				table.insert(recipients, leader)
+				seen[leader:getGuid()] = true
+			end
+		end
+		local members = party:getMembers()
+		if members then
+			for _, member in pairs(members) do
+				if member and not seen[member:getGuid()] then
+					local mpos = member:getPosition()
+					if mpos.z == deathPos.z and mpos:getDistance(deathPos) <= EchoRaids.Config.partyShareDistance then
+						table.insert(recipients, member)
+						seen[member:getGuid()] = true
+					end
+				end
+			end
+		end
+	end
+
+	if not seen[killerPlayer:getGuid()] then
+		table.insert(recipients, killerPlayer)
+	end
+
+	local pts = EchoRaids.Config.fiendishLeaderCharmPoints
+	local mName = creature:getName()
+	for _, p in ipairs(recipients) do
+		p:addCharmPoints(pts)
+		p:getPosition():sendMagicEffect(CONST_ME_FIREWORK_YELLOW)
+		p:sendTextMessage(
+			MESSAGE_EVENT_ADVANCE,
+			string.format("[Echo Raid] You defeated the Fiendish Leader (%s) and received +%d Charm Points!", mName, pts)
+		)
+	end
+
+	return true
+end
+
+fiendishDeath:register()
+
+-- =============================================================================
+-- 4. KILL EVENT TO SPAWN ECHO RAID RIFTS (3% CHANCE)
+-- =============================================================================
+local echoKill = CreatureEvent("EchoRaidKill")
+echoKill:type("kill")
+
+function echoKill.onKill(player, target, lastHit)
+	if not player or not target or not target:isMonster() then
+		return true
+	end
+
+	-- Ignore summons / familiars
+	if target:getMaster() ~= nil then
+		return true
+	end
+
+	-- Prevent Echo Raid monsters from chaining more Echo Raids
+	if EchoRaids.spawnedMonsters[target:getId()] then
+		return true
+	end
+
+	local mType = target:getType()
+	if not mType or mType:isRewardBoss() or not mType:isForgeCreature() or mType:raceId() <= 0 then
+		return true
+	end
+
+	-- Ignore boss rooms / arenas / PZ / no-logout tiles
+	local pos = target:getPosition()
+	local tile = Tile(pos)
+	if not tile or tile:hasFlag(TILESTATE_PROTECTIONZONE) or tile:hasFlag(TILESTATE_HOUSE) or tile:hasFlag(TILESTATE_NOLOGOUT) then
+		return true
+	end
+
+	-- Check player cooldown
+	local now = os.time()
+	local guid = player:getGuid()
+	local cdUntil = EchoRaids.playerCooldowns[guid] or 0
+	if now < cdUntil then
+		return true
+	end
+
+	-- Roll 3% chance
+	if math.random(100) > EchoRaids.Config.spawnChance then
+		return true
+	end
+
+	-- Avoid overlapping an existing rift on the same tile
+	local key = posKey(pos)
+	if EchoRaids.activeRifts[key] then
+		return true
+	end
+
+	local riftItem = Game.createItem(EchoRaids.Config.riftItemId, 1, pos)
+	if not riftItem then
+		return true
+	end
+
+	riftItem:setActionId(EchoRaids.Config.riftActionId)
+	EchoRaids.playerCooldowns[guid] = now + EchoRaids.Config.playerCooldownSeconds
+	EchoRaids.activeRifts[key] = {
+		monsterName = target:getName(),
+		pos = Position(pos.x, pos.y, pos.z),
+		expiresAt = now + EchoRaids.Config.riftLifetimeSeconds,
+		ownerGuid = guid,
+	}
+
+	pos:sendMagicEffect(CONST_ME_TELEPORT)
+	player:sendTextMessage(
+		MESSAGE_EVENT_ADVANCE,
+		string.format("[Echo Raid] A rift of %s has appeared! Step into it within %ds to unleash the raid!", target:getName(), EchoRaids.Config.riftLifetimeSeconds)
+	)
+	addEvent(pulseRift, 3000, key)
+	return true
+end
+
+echoKill:register()
+
+-- =============================================================================
+-- 5. AUTO-REGISTER ON LOGIN (AND FOR ONLINE PLAYERS ON RELOAD)
+-- =============================================================================
+local echoLogin = CreatureEvent("EchoRaidLogin")
+echoLogin:type("login")
+
+function echoLogin.onLogin(player)
+	player:registerEvent("EchoRaidKill")
+	return true
+end
+
+echoLogin:register()
+
+if Game and Game.getPlayers then
+	for _, onlinePlayer in ipairs(Game.getPlayers()) do
+		onlinePlayer:registerEvent("EchoRaidKill")
+	end
+end
