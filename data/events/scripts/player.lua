@@ -598,6 +598,11 @@ function Player:onGainExperience(target, exp, rawExp)
 		end
 	end
 
+	-- Boosted Hunting Zones (+25% EXP)
+	if BoostedZones and BoostedZones.isMonsterBoosted and BoostedZones.isMonsterBoosted(target:getName()) then
+		exp = math.floor(exp * (1 + (BoostedZones.Config.expBonusPercent or 25) / 100) + 0.5)
+	end
+
 	-- Final Adjustments: Low Level Bonus and Base Rate
 	local lowLevelBonusExp = self:getFinalLowLevelBonus()
 	local baseRateExp = self:getFinalBaseRateExperience()
