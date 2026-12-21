@@ -1,4 +1,4 @@
--- TacoServer Quick Refill (!refill / !refill now) - Protection Zone Only
+-- TacoServer Quick Supplies (!supplies / !supplies now / !restock) - Protection Zone Only
 -- Lets players configure a persistent supply preset (Potions, Runes, Ammo) and
 -- refill only the missing amounts directly from their bank at exact NPC prices.
 
@@ -102,14 +102,14 @@ end
 
 local function executeRefill(player)
 	if not isInPz(player) then
-		player:sendTextMessage(MESSAGE_STATUS, "You can only use !refill inside a protection zone.")
+		player:sendTextMessage(MESSAGE_STATUS, "You can only use !supplies inside a protection zone.")
 		player:getPosition():sendMagicEffect(CONST_ME_POFF)
 		return
 	end
 
 	local preset = getConfiguredPreset(player)
 	if #preset == 0 then
-		player:sendTextMessage(MESSAGE_STATUS, "[Quick Refill] Your preset is empty! Use !refill -> Configure Preset first.")
+		player:sendTextMessage(MESSAGE_STATUS, "[Quick Supplies] Your preset is empty! Use !supplies -> Configure Preset first.")
 		return
 	end
 
@@ -177,16 +177,16 @@ local function executeRefill(player)
 
 	if #boughtParts == 0 then
 		if #skippedNotes > 0 then
-			player:sendTextMessage(MESSAGE_STATUS, "[Quick Refill] Could not refill: " .. table.concat(skippedNotes, ", ") .. ".")
+			player:sendTextMessage(MESSAGE_STATUS, "[Quick Supplies] Could not refill: " .. table.concat(skippedNotes, ", ") .. ".")
 		else
-			player:sendTextMessage(MESSAGE_LOOK, "[Quick Refill] Your supplies are already full according to your preset!")
+			player:sendTextMessage(MESSAGE_LOOK, "[Quick Supplies] Your supplies are already full according to your preset!")
 		end
 		return
 	end
 
 	player:getPosition():sendMagicEffect(CONST_ME_MAGIC_BLUE)
 	local summary = string.format(
-		"[Quick Refill] Purchased %s for %d gp.",
+		"[Quick Supplies] Purchased %s for %d gp.",
 		table.concat(boughtParts, ", "),
 		totalSpent
 	)
@@ -217,7 +217,7 @@ openAmountPicker = function(player, catIndex, item)
 		window:addChoice(label, function(p, btn)
 			if btn.name == "Save" then
 				setPresetAmount(p, item.id, amt)
-				p:sendTextMessage(MESSAGE_LOOK, string.format("[Quick Refill] Set %s target to %d.", item.name, amt))
+				p:sendTextMessage(MESSAGE_LOOK, string.format("[Quick Supplies] Set %s target to %d.", item.name, amt))
 				openCategoryItems(p, catIndex)
 			end
 			return true
@@ -240,7 +240,7 @@ openCategoryItems = function(player, catIndex)
 	end
 
 	local window = ModalWindow({
-		title = "Quick Refill - " .. cat.name,
+		title = "Quick Supplies - " .. cat.name,
 		message = "Select an item to set its target quantity in your preset:",
 	})
 
@@ -266,7 +266,7 @@ end
 
 openCategoryMenu = function(player)
 	local window = ModalWindow({
-		title = "Quick Refill - Categories",
+		title = "Quick Supplies - Categories",
 		message = "Choose a supply category to configure your preset:",
 	})
 
@@ -289,18 +289,18 @@ end
 
 openMainWindow = function(player)
 	if not isInPz(player) then
-		player:sendTextMessage(MESSAGE_STATUS, "You can only use !refill inside a protection zone.")
+		player:sendTextMessage(MESSAGE_STATUS, "You can only use !supplies inside a protection zone.")
 		player:getPosition():sendMagicEffect(CONST_ME_POFF)
 		return
 	end
 
 	local preset = getConfiguredPreset(player)
-	local lines = { "=== QUICK REFILL (PZ ONLY) ===", "" }
+	local lines = { "=== QUICK SUPPLIES (PZ ONLY) ===", "" }
 	if #preset == 0 then
 		table.insert(lines, "No supplies configured yet.")
 		table.insert(lines, "Choose 'Configure Preset' to set your potions, runes, and ammo.")
 	else
-		table.insert(lines, "Current Preset (tip: type '!refill now' for instant refill):")
+		table.insert(lines, "Current Preset (tip: type '!supplies now' for instant refill):")
 		local estCost = 0
 		for _, entry in ipairs(preset) do
 			local cur = player:getItemCount(entry.item.id)
@@ -312,7 +312,7 @@ openMainWindow = function(player)
 	end
 
 	local window = ModalWindow({
-		title = "Quick Refill",
+		title = "Quick Supplies",
 		message = table.concat(lines, "\n"),
 	})
 
@@ -333,7 +333,7 @@ openMainWindow = function(player)
 	window:addChoice("Clear Preset", function(p, btn)
 		if btn.name == "Select" then
 			clearPreset(p)
-			p:sendTextMessage(MESSAGE_LOOK, "[Quick Refill] Your supply preset has been cleared.")
+			p:sendTextMessage(MESSAGE_LOOK, "[Quick Supplies] Your supply preset has been cleared.")
 			openMainWindow(p)
 		end
 		return true
@@ -346,11 +346,11 @@ openMainWindow = function(player)
 	window:sendToPlayer(player)
 end
 
-local refillTalk = TalkAction("!refill", "/refill")
+local refillTalk = TalkAction("!supplies", "/supplies", "!restock", "/restock")
 
 function refillTalk.onSay(player, words, param)
 	if not isInPz(player) then
-		player:sendTextMessage(MESSAGE_STATUS, "You can only use !refill inside a protection zone.")
+		player:sendTextMessage(MESSAGE_STATUS, "You can only use !supplies inside a protection zone.")
 		player:getPosition():sendMagicEffect(CONST_ME_POFF)
 		return true
 	end
