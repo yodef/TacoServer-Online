@@ -13,6 +13,7 @@ EchoRaids.Config = {
 	riftItemId = 23574,              -- vortex (zero MoveEvent conflicts)
 	riftActionId = 54789,            -- Valid uint16_t (< 65535) unused Action ID
 	riftLifetimeSeconds = 60,        -- Rift expires if not stepped on within 60s
+	spawnDelaySeconds = 3,           -- Countdown delay before creatures spawn
 	waveDespawnSeconds = 300,        -- Auto-clean abandoned Echo Raid monsters after 5 min
 	-- Wave weights (total = 100)
 	weights = {
@@ -295,12 +296,31 @@ function riftStepIn.onStepIn(creature, item, position, fromPosition)
 
 	local monsterName = rift.monsterName
 	local forcedWaveType = rift.forcedWaveType
-	local riftPos = rift.pos
+	local riftPos = Position(rift.pos.x, rift.pos.y, rift.pos.z)
+	local playerId = player:getId()
+	local delaySec = math.max(1, EchoRaids.Config.spawnDelaySeconds or 3)
+
 	EchoRaids.activeRifts[key] = nil
 	if item then
 		item:remove()
 	end
-	spawnEchoWave(player, riftPos, monsterName, forcedWaveType)
+
+	-- 3-second countdown so players can reposition before the wave spawns
+	sendOrangeTextAt(riftPos, string.format("ECHO RAID (%s) in %d...", monsterName, delaySec))
+	riftPos:sendMagicEffect(CONST_ME_YELLOW_ENERGY_SPARK)
+
+	for elapsed = 1, delaySec - 1 do
+		local remaining = delaySec - elapsed
+		addEvent(function(p, rem)
+			sendOrangeTextAt(p, string.format("%d...", rem))
+			p:sendMagicEffect(CONST_ME_HOLYAREA)
+		end, elapsed * 1000, riftPos, remaining)
+	end
+
+	addEvent(function(pid, p, mName, fWave)
+		spawnEchoWave(Player(pid), p, mName, fWave)
+	end, delaySec * 1000, playerId, riftPos, monsterName, forcedWaveType)
+
 	return true
 end
 
