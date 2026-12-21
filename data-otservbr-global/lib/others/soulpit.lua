@@ -1,9 +1,11 @@
 SoulPit = {
 	SoulCoresConfiguration = {
-		chanceToGetSameMonsterSoulCore = 15, -- 15%
-		chanceToDropSoulCore = 5, -- 5%
+		chanceToGetSameMonsterSoulCore = 50, -- 50%
+		chanceToDropSoulCore = 15, -- 15%
 		chanceToGetOminousSoulCore = 2, -- 2%
-		chanceToDropSoulPrism = 4, -- 4%
+		chanceToDropSoulPrism = 10, -- 10%
+		chanceToDropSoulCoreFiendishLeader = 50, -- 50% on Echo Raid Black-Skulled Fiendish Leader
+		chanceToDropSoulCoreHighInfluenced = 5, -- 5% on Influenced Tier 6-14
 		monsterVariationsSoulCore = {
 			["Horse"] = "horse soul core (taupe)",
 			["Brown Horse"] = "horse soul core (brown)",

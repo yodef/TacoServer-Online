@@ -27,6 +27,7 @@ local config = {
         { name = "Venore", teleport = Position(32957, 32076, 7) },
         { name = "Yalahar", teleport = Position(32787, 31276, 7) },
         { name = "Boss Hub", teleport = Position(32160, 32302, 7) },
+        { name = "Soulpit", teleport = Position(32349, 31033, 3) },
 
     }
 }
