@@ -603,6 +603,14 @@ function Player:onGainExperience(target, exp, rawExp)
 		exp = math.floor(exp * (1 + (BoostedZones.Config.expBonusPercent or 25) / 100) + 0.5)
 	end
 
+	-- Bestiary Milestones Passive Bonus (+1% EXP per 10 Bestiaries, max +25%)
+	if BestiaryMilestones and BestiaryMilestones.getBonusPercent then
+		local bmPct = BestiaryMilestones.getBonusPercent(self)
+		if bmPct > 0 then
+			exp = math.floor(exp * (1 + bmPct / 100) + 0.5)
+		end
+	end
+
 	-- Final Adjustments: Low Level Bonus and Base Rate
 	local lowLevelBonusExp = self:getFinalLowLevelBonus()
 	local baseRateExp = self:getFinalBaseRateExperience()
