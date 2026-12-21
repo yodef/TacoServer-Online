@@ -68,6 +68,20 @@ local function syncTaskBoardBalances(player)
 	end
 end
 
+local function grantOneTimeWalterHtp(player)
+	if player:getStorageValue(WALTER_ONE_TIME_HTP_STORAGE) >= 1 then
+		return false
+	end
+	player:setStorageValue(WALTER_ONE_TIME_HTP_STORAGE, 1)
+	player:addTaskHuntingPoints(WALTER_ONE_TIME_HTP_AMOUNT)
+	syncTaskBoardBalances(player)
+	local pos = player:getPosition()
+	pos:sendMagicEffect(CONST_ME_FIREWORK_YELLOW)
+	pos:sendMagicEffect(CONST_ME_MAGIC_BLUE)
+	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You received a one-time reward of 2,500 Hunting Task Points (HTP) from Walter Jaeger!")
+	return true
+end
+
 local config = {
 	enable = true,
 	topics = {
@@ -319,32 +333,33 @@ local function creatureSayCallback(npc, creature, type, message)
 	if not npcHandler:checkInteraction(npc, creature) then
 		return false
 	end
-	if MsgContains(message, "bonus") or MsgContains(message, "gift") or MsgContains(message, "2500") or MsgContains(message, "2,500") or MsgContains(message, "starter") or MsgContains(message, "regalo") or MsgContains(message, "free") then
-		if player:getStorageValue(WALTER_ONE_TIME_HTP_STORAGE) >= 1 then
-			npcHandler:say("You have already claimed your one-time bonus of 2,500 Hunting Task Points on this character.", npc, creature)
+	if MsgContains(message, "rewards") then
+		if grantOneTimeWalterHtp(player) then
+			npcHandler:say({
+				"As a one-time gift for every adventurer, I have granted you 2,500 Hunting Task Points (HTP)! You now have " .. player:getTaskHuntingPoints() .. " HTP. ...",
+				"Finishing prey hunting tasks will give you hunting task points (HTP). These can be exchanged for items of the following categories: {outfit}, {mount}, {trophies} and {furniture}. ...",
+				"Please note, that all items will be put into your Store inbox!",
+			}, npc, creature, 100)
 		else
-			player:setStorageValue(WALTER_ONE_TIME_HTP_STORAGE, 1)
-			player:addTaskHuntingPoints(WALTER_ONE_TIME_HTP_AMOUNT)
-			syncTaskBoardBalances(player)
-			local pos = player:getPosition()
-			pos:sendMagicEffect(CONST_ME_FIREWORK_YELLOW)
-			pos:sendMagicEffect(CONST_ME_MAGIC_BLUE)
-			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You received a one-time bonus of 2,500 Hunting Task Points (HTP) from Walter Jaeger!")
+			npcHandler:say({
+				"Finishing prey hunting tasks will give you hunting task points (HTP). These can be exchanged for items of the following categories: {outfit}, {mount}, {trophies} and {furniture}. ...",
+				"Please note, that all items will be put into your Store inbox!",
+			}, npc, creature, 100)
+		end
+		npcHandler:setTopic(playerId, 1)
+	elseif MsgContains(message, "reward") or MsgContains(message, "bonus") or MsgContains(message, "gift") or MsgContains(message, "2500") or MsgContains(message, "regalo") then
+		if grantOneTimeWalterHtp(player) then
 			npcHandler:say(
-				"Here you go! I have granted you a one-time bonus of 2,500 Hunting Task Points (HTP). You now have " ..
+				"Here is your one-time reward of 2,500 Hunting Task Points (HTP)! You now have " ..
 				player:getTaskHuntingPoints() ..
-				" HTP. Spend them wisely in the Hunting Task Shop or on my {rewards}!",
+				" HTP. Ask me about {rewards} or visit the Hunting Task Shop to spend them!",
 				npc,
 				creature
 			)
+		else
+			npcHandler:say("You have already claimed your one-time reward of 2,500 Hunting Task Points on this character. Ask me about {rewards} to see my offers!", npc, creature)
 		end
 		npcHandler:setTopic(playerId, 0)
-	elseif MsgContains(message, "rewards") then
-		npcHandler:say({
-			"Finishing prey hunting tasks will give you hunting task points (HTP). These can be exchanged for items of the following categories: {outfit}, {mount}, {trophies} and {furniture}. ...",
-			"Please note, that all items will be put into your Store inbox!",
-		}, npc, creature, 100)
-		npcHandler:setTopic(playerId, 1)
 	elseif MsgContains(message, "tasks") then
 		npcHandler:say("Prey hunting tasks should reduce the number of certain monsters. And if you fulfil them successfully I will show my appreciation and give you some {rewards} in exchange of hunting task points.", npc, creature)
 		npcHandler:setTopic(playerId, 0)
@@ -517,7 +532,7 @@ local function creatureSayCallback(npc, creature, type, message)
 	return true
 end
 
-npcHandler:setMessage(MESSAGE_GREET, "Good hunting! I can offer you some lovely {rewards} for finishing prey hunting tasks, plus a one-time {bonus} of 2,500 Hunting Task Points for each character! Furthermore I can tell you how many hunting task points (HTP) you actually {have} and you have already {spent}.")
+npcHandler:setMessage(MESSAGE_GREET, "Good hunting! I can offer you a one-time {reward} of 2,500 HTP, as well as some lovely {rewards} for finishing prey hunting tasks! Furthermore I can tell you how many hunting task points (HTP) you actually {have} and you have already {spent}.")
 npcHandler:setMessage(MESSAGE_FAREWELL, "Keep on hunting!")
 npcHandler:setMessage(MESSAGE_WALKAWAY, "Keep on hunting!")
 
