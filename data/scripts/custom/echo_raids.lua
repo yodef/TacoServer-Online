@@ -10,7 +10,7 @@ EchoRaids = EchoRaids or {}
 EchoRaids.Config = {
 	spawnChance = 3,                 -- 3% chance per eligible kill
 	playerCooldownSeconds = 60,      -- Cooldown per player between rift spawns
-	riftItemId = 23574,              -- vortex (zero MoveEvent conflicts)
+	riftItemId = 27658,              -- energy portal (tall vertical glowing portal, renders above corpses)
 	riftActionId = 54789,            -- Valid uint16_t (< 65535) unused Action ID
 	riftLifetimeSeconds = 60,        -- Rift expires if not stepped on within 60s
 	spawnDelaySeconds = 3,           -- Countdown delay before creatures spawn
@@ -480,10 +480,12 @@ function echoKill.onKill(player, target, lastHit)
 		return true
 	end
 
-	local ok = createEchoRift(pos, target:getName(), nil)
-	if ok then
-		EchoRaids.playerCooldowns[guid] = now + EchoRaids.Config.playerCooldownSeconds
-	end
+	local monsterName = target:getName()
+	local spawnPos = Position(pos.x, pos.y, pos.z)
+	EchoRaids.playerCooldowns[guid] = now + EchoRaids.Config.playerCooldownSeconds
+	addEvent(function(p, mName)
+		createEchoRift(p, mName, nil)
+	end, 50, spawnPos, monsterName)
 	return true
 end
 
