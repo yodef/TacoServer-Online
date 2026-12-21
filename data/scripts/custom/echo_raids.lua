@@ -8,7 +8,7 @@
 EchoRaids = EchoRaids or {}
 
 EchoRaids.Config = {
-	spawnChance = 3,                 -- 3% chance per eligible kill
+	spawnChance = 1,                 -- 1% chance per eligible kill
 	playerCooldownSeconds = 60,      -- Cooldown per player between rift spawns
 	riftItemId = 27658,              -- energy portal (tall vertical glowing portal, renders above corpses)
 	riftActionId = 54789,            -- Valid uint16_t (< 65535) unused Action ID

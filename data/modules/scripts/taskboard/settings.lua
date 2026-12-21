@@ -625,6 +625,14 @@ return function(api)
 				price = 1500,
 				customUpgrade = { target = "amulet", key = "fear" },
 			},
+			{
+				kind = 0,
+				id = 43950, -- advanced promotion scroll
+				name = "Bonus Promotion Points",
+				description = "Earn 4 Promotion Points up to 50 times to spend in your Wheel of Destiny.",
+				price = 100,
+				customWheelBonus = true,
+			},
 		},
 		soulpit = {
 			authorizationSeconds = 10,

@@ -1312,6 +1312,23 @@ return function(api)
 		if not offer then
 			return false
 		end
+		if offer.customWheelBonus then
+			state.wheel.multiplier = api.normalizeWheelMultiplier(state.wheel.multiplier)
+			state.wheel.price = api.getWheelPrice(state.wheel.multiplier)
+			if state.wheel.multiplier > api.config.wheel.maximumMultiplier or getTaskPoints(player) < state.wheel.price then
+				return false
+			end
+			if not changeTaskPoints(player, -state.wheel.price) then
+				return false
+			end
+			state.wheel.multiplier = state.wheel.multiplier + 1
+			state.wheel.price = api.getWheelPrice(state.wheel.multiplier)
+			local totalPts = math.max(0, (math.floor(state.wheel.multiplier) - 1) * 4)
+			if player and type(player.sendTextMessage) == "function" then
+				player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("[Task Board] You received +4 Bonus Promotion Points for the Wheel of Destiny! (%d / 200)", totalPts))
+			end
+			return true
+		end
 		if offer.customUpgrade then
 			local data = rules.getCustomUpgradeOfferData(player, offer)
 			if not data or data.maxed or data.state ~= api.offerState.available then

@@ -168,7 +168,18 @@ return function(api)
 		sendHeader(msg, api.window.shop)
 		local offers = api.config.shopOffers or {}
 		local offerCount = api.getShopOfferCount()
-		msg:addByte(offerCount + 1)
+		local storedWheelMultiplier = api.normalizeWheelMultiplier(state.wheel.multiplier)
+		local maxMult = api.config.wheel.maximumMultiplier
+		local wheelMultiplier = math.min(storedWheelMultiplier, maxMult)
+		local wheelPrice = api.getWheelPrice(wheelMultiplier)
+		local wheelState = api.offerState.available
+		if storedWheelMultiplier > maxMult then
+			wheelState = api.offerState.bought
+		elseif (type(player.getTaskHuntingPoints) == "function" and player:getTaskHuntingPoints() or 0) < wheelPrice then
+			wheelState = api.offerState.notEnoughPoints
+		end
+
+		msg:addByte(offerCount)
 		for index = 1, offerCount do
 			local offer = offers[index]
 			local offerName = tostring(offer.name or "")
@@ -176,7 +187,16 @@ return function(api)
 			local offerPrice = api.getShopOfferPrice(offer) or 0
 			local offerState = api.rules.getShopOfferState(player, state, offer)
 
-			if offer.customUpgrade and api.rules and type(api.rules.getCustomUpgradeOfferData) == "function" then
+			if offer.customWheelBonus then
+				local purchased = math.max(0, math.min(maxMult, math.floor(storedWheelMultiplier) - 1))
+				offerName = "Bonus Promotion Points"
+				offerDesc = string.format(
+					"Earn 4 Promotion Points up to %d times to spend in your Wheel of Destiny.\nAlready purchased %d / %d (%d / %d pts).",
+					maxMult, purchased, maxMult, purchased * 4, maxMult * 4
+				)
+				offerPrice = wheelPrice
+				offerState = wheelState
+			elseif offer.customUpgrade and api.rules and type(api.rules.getCustomUpgradeOfferData) == "function" then
 				local data = api.rules.getCustomUpgradeOfferData(player, offer)
 				if data then
 					offerName = data.name
@@ -203,20 +223,7 @@ return function(api)
 			msg:addByte(api.clampByte(offerState))
 		end
 
-		local storedWheelMultiplier = api.normalizeWheelMultiplier(state.wheel.multiplier)
-		local wheelMultiplier = math.min(storedWheelMultiplier, api.config.wheel.maximumMultiplier)
-		local wheelPrice = api.getWheelPrice(wheelMultiplier)
-		msg:addByte(api.offerKind.wheelBonus)
-		msg:addU16(wheelMultiplier)
-		msg:addU32(wheelPrice)
-		local wheelState = api.offerState.available
-		if storedWheelMultiplier > api.config.wheel.maximumMultiplier then
-			wheelState = api.offerState.bought
-		elseif (type(player.getTaskHuntingPoints) == "function" and player:getTaskHuntingPoints() or 0) < wheelPrice then
-			wheelState = api.offerState.notEnoughPoints
-		end
-		msg:addByte(wheelState)
-		api.diagnostics.trace("send", "window player='{}' opcode=0x{} window={} offers={} wheelMultiplier={} wheelState={}", api.diagnostics.playerName(player), api.diagnostics.hexByte(api.packet.serverTaskboard), api.window.shop, offerCount + 1, wheelMultiplier, wheelState)
+		api.diagnostics.trace("send", "window player='{}' opcode=0x{} window={} offers={} wheelMultiplier={} wheelState={}", api.diagnostics.playerName(player), api.diagnostics.hexByte(api.packet.serverTaskboard), api.window.shop, offerCount, wheelMultiplier, wheelState)
 		msg:sendToPlayer(player)
 		wire.sendBalances(player, state)
 	end
