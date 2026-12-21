@@ -132,8 +132,12 @@ function taskKill.onKill(player, target, lastHit)
 							current = current + added
 							p:setStorageValue(slot.count, current)
 							if current >= task.count then
-								p:sendTextMessage(MESSAGE_LOOK, string.format("[Tasks] You have completed your task of %s [%d/%d]! Use !task in a protection zone to claim your reward.", task.name, current, task.count))
-								p:getPosition():sendMagicEffect(CONST_ME_FIREWORK_YELLOW)
+								local pos = p:getPosition()
+								p:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Task completed! You can now claim your HTPs!")
+								p:sendTextMessage(MESSAGE_LOOK, string.format("[Tasks] Completed %s [%d/%d]! Use !task in a protection zone to claim your HTPs.", task.name, current, task.count))
+								pos:sendMagicEffect(CONST_ME_FIREWORK_YELLOW)
+								pos:sendMagicEffect(CONST_ME_HOLYAREA)
+								pos:sendMagicEffect(CONST_ME_SPARKLING)
 							else
 								if added > 1 then
 									p:sendTextMessage(MESSAGE_STATUS, string.format("[Tasks] %s: [%d/%d kills] (+2 Double Kill!)", task.name, current, task.count))
