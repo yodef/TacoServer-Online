@@ -92,7 +92,7 @@ return function(api)
 			general = {
 				bountyPoints = 0,
 				soulseals = 0,
-				weeklyExpansionUnlocked = false,
+				weeklyExpansionUnlocked = true,
 				shopOutfits = {},
 			},
 			bounty = {
@@ -313,7 +313,7 @@ return function(api)
 		local general = root:scoped("general")
 		state.general.bountyPoints = integer(read(general, "bounty-points", 0), 0, 0xFFFFFFFF)
 		state.general.soulseals = integer(read(general, "soulseals", 0), 0, 0xFFFFFFFF)
-		state.general.weeklyExpansionUnlocked = isWeeklyExpansionUnlocked(player)
+		state.general.weeklyExpansionUnlocked = true -- Free Weekly Task expansion (8 Kill + 9 Delivery slots)
 		local shopOutfits = root:scoped("shop-outfits")
 		eachOutfitOffer(function(outfit)
 			local ownership = shopOutfits:scoped(outfit.key)
