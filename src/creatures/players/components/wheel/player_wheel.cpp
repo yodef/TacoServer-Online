@@ -1976,7 +1976,7 @@ uint16_t PlayerWheel::getExtraPoints() const {
 			// the terminal state after all 50 Promotion Points were purchased.
 			const auto normalizedMultiplier = std::clamp(configuredMultiplier, 1.0, 51.0);
 			if (normalizedMultiplier > 1.0) {
-				totalBonus += static_cast<uint16_t>(std::floor(normalizedMultiplier) - 1.0);
+				totalBonus += static_cast<uint16_t>((std::floor(normalizedMultiplier) - 1.0) * 4.0);
 			}
 		}
 	}

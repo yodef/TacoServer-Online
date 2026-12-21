@@ -1298,6 +1298,10 @@ return function(api)
 			end
 			state.wheel.multiplier = state.wheel.multiplier + 1
 			state.wheel.price = api.getWheelPrice(state.wheel.multiplier)
+			local totalPts = math.max(0, (math.floor(state.wheel.multiplier) - 1) * 4)
+			if player and type(player.sendTextMessage) == "function" then
+				player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("[Task Board] You received +4 Bonus Promotion Points for the Wheel of Destiny! (%d / 200)", totalPts))
+			end
 			return true
 		end
 
