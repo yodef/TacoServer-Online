@@ -1,10 +1,3 @@
-if not TaskSystem or not TaskSystem.Config then
-	if fileExists and fileExists(CORE_DIRECTORY .. "/scripts/lib/task_lib.lua") then
-		dofile(CORE_DIRECTORY .. "/scripts/lib/task_lib.lua")
-	elseif fileExists and fileExists("data/scripts/lib/task_lib.lua") then
-		dofile("data/scripts/lib/task_lib.lua")
-	end
-end
 local internalNpcName = "Walter Jaeger"
 local npcType = Game.createNpcType(internalNpcName)
 local npcConfig = {}
@@ -28,7 +21,9 @@ npcConfig.outfit = {
 
 npcConfig.flags = {
 	floorchange = false,
+	profession = "trader",
 }
+npcConfig.speechBubble = SPEECHBUBBLE_TRADE
 
 local keywordHandler = KeywordHandler:new()
 local npcHandler = NpcHandler:new(keywordHandler)
@@ -60,6 +55,19 @@ end
 --
 --	To-Do: Task hunting points history
 --
+local WALTER_ONE_TIME_HTP_STORAGE = 65610
+local WALTER_ONE_TIME_HTP_AMOUNT = 2500
+
+local function syncTaskBoardBalances(player)
+	local tb = rawget(_G, "Taskboard")
+	if type(tb) == "table" and tb.wire and tb.state and type(tb.wire.sendBalances) == "function" then
+		pcall(function()
+			local st = tb.state.load(player)
+			tb.wire.sendBalances(player, st)
+		end)
+	end
+end
+
 local config = {
 	enable = true,
 	topics = {
@@ -67,7 +75,6 @@ local config = {
 		mount = 2000,
 		trophy = 3000,
 		furniture = 4000,
-		misc = 5000,
 	},
 	outifts = {
 		[1] = {
@@ -77,24 +84,10 @@ local config = {
 				female = 1283,
 			},
 			points = {
-				base = 10000,
+				base = 100000,
 				addons = {
-					first = 8000,
-					second = 10000,
-				},
-			},
-		},
-		[2] = {
-			name = "Lion of War",
-			looktype = {
-				male = 1206,
-				female = 1207,
-			},
-			points = {
-				base = 10000,
-				addons = {
-					first = 8000,
-					second = 10000,
+					first = 35000,
+					second = 35000,
 				},
 			},
 		},
@@ -103,54 +96,49 @@ local config = {
 		[1] = {
 			name = "Antelope",
 			id = 163,
-			points = 10000,
-		},
-		[2] = {
-			name = "Phant",
-			id = 182,
-			points = 8000,
+			points = 145000,
 		},
 	},
 	trophies = {
 		[1] = {
 			name = "gozzler trophy",
 			id = 32751,
-			points = 500,
+			points = 3000,
 		},
 		[2] = {
 			name = "bronze hunter trophy",
 			id = 32754,
-			points = 1000,
+			points = 3000,
 		},
 		[3] = {
 			name = "sea serpent trophy",
 			id = 32752,
-			points = 2000,
+			points = 15000,
 		},
 		[4] = {
 			name = "silver hunter trophy",
 			id = 32755,
-			points = 10000,
+			points = 15000,
 		},
 		[5] = {
 			name = "many faces trophy",
 			id = 36749,
-			points = 5000,
+			points = 50000,
 		},
 		[6] = {
 			name = "hellflayer trophy",
 			id = 32753,
-			points = 5000,
+			points = 80000,
 		},
 		[7] = {
 			name = "gold hunter trophy",
 			id = 32756,
-			points = 25000,
+			points = 80000,
 		},
 		[8] = {
 			name = "brachiodemon trophy",
 			id = 36748,
-			points = 8000,
+			points = 80000,
 		},
 	},
 	furniture = {
@@ -162,105 +150,7 @@ local config = {
 		[1] = {
 			name = "falcon pet",
 			id = 36750,
-			points = 5000,
-		},
-	},
-	misc = {
-		[1] = {
-			name = "tibia coin scroll",
-			id = 14758,
-			amount = 1,
-			points = 6000,
-		},
-		[2] = {
-			name = "100 platinum token",
-			id = 22723,
-			amount = 100,
-			points = 5000,
-		},
-		[3] = {
-			name = "music box",
-			id = 16244,
-			amount = 1,
-			points = 5000,
-		},
-		[4] = {
-			name = "kooldown-aid",
-			id = 36723,
-			amount = 1,
-			points = 300,
-		},
-		[5] = {
-			name = "strike enhancement",
-			id = 36724,
-			amount = 1,
-			points = 300,
-		},
-		[6] = {
-			name = "stamina extension",
-			id = 36725,
-			amount = 1,
-			points = 200,
-		},
-		[7] = {
-			name = "charm upgrade",
-			id = 36726,
-			amount = 1,
-			points = 200,
-		},
-		[8] = {
-			name = "wealth duplex",
-			id = 36727,
-			amount = 1,
-			points = 500,
-		},
-		[9] = {
-			name = "bestiary betterment",
-			id = 36728,
-			amount = 1,
-			points = 200,
-		},
-		[10] = {
-			name = "bronze epic key",
-			id = 20272,
-			amount = 1,
-			points = 100,
-		},
-		[11] = {
-			name = "silver epic key",
-			id = 20270,
-			amount = 1,
-			points = 300,
-		},
-		[12] = {
-			name = "golden epic key",
-			id = 20273,
-			amount = 1,
-			points = 800,
-		},
-		[13] = {
-			name = "platinum epic key",
-			id = 20271,
-			amount = 1,
-			points = 1500,
-		},
-		[14] = {
-			name = "bounty ring",
-			id = 34080,
-			amount = 1,
-			points = 1500,
-		},
-		[15] = {
-			name = "bounty amulet",
-			id = 31268,
-			amount = 1,
-			points = 2000,
-		},
-		[16] = {
-			name = "addon doll",
-			id = 8778,
-			amount = 1,
-			points = 3000,
+			points = 135000,
 		},
 	},
 }
@@ -325,13 +215,12 @@ local function getOfferByName(name, offer, topic)
 					value = offerTable.points,
 					mountId = offerTable.id,
 				}
-			elseif topic == config.topics.trophy or topic == config.topics.furniture or topic == config.topics.misc then
+			elseif topic == config.topics.trophy or topic == config.topics.furniture then
 				return {
 					offerId = index,
 					name = offerTable.name,
 					offerTopic = topic,
 					value = offerTable.points,
-					amount = offerTable.amount,
 					itemId = offerTable.id,
 				}
 			end
@@ -367,13 +256,12 @@ local function getOfferByIndex(offerIndex, offer, topic)
 					value = offerTable.points,
 					mountId = offerTable.id,
 				}
-			elseif topic == config.topics.trophy or topic == config.topics.furniture or topic == config.topics.misc then
+			elseif topic == config.topics.trophy or topic == config.topics.furniture then
 				return {
 					offerId = index,
 					name = offerTable.name,
 					offerTopic = topic,
 					value = offerTable.points,
-					amount = offerTable.amount,
 					itemId = offerTable.id,
 				}
 			end
@@ -410,7 +298,7 @@ local function processItemInboxPurchase(player, name, id)
 
 	local inbox = player:getStoreInbox()
 	local inboxItems = inbox:getItems()
-	if inbox and #inboxItems <= inbox:getMaxCapacity() then
+	if inbox and #inboxItems < inbox:getMaxCapacity() then
 		local decoKit = inbox:addItem(ITEM_DECORATION_KIT, 1)
 		if decoKit then
 			decoKit:setAttribute(ITEM_ATTRIBUTE_DESCRIPTION, "You bought this item with the Walter Jaeger.\nUnwrap it in your own house to create a <" .. name .. ">.")
@@ -418,7 +306,7 @@ local function processItemInboxPurchase(player, name, id)
 			return true
 		end
 	else
-		player:sendTextMessage(MESSAGE_INFO_DESCR, "Please make sure you have free slots in your store inbox.")
+		player:sendTextMessage(MESSAGE_LOOK, "Please make sure you have free slots in your store inbox.")
 	end
 
 	return false
@@ -431,9 +319,29 @@ local function creatureSayCallback(npc, creature, type, message)
 	if not npcHandler:checkInteraction(npc, creature) then
 		return false
 	end
-	if MsgContains(message, "rewards") then
+	if MsgContains(message, "bonus") or MsgContains(message, "gift") or MsgContains(message, "2500") or MsgContains(message, "2,500") or MsgContains(message, "starter") or MsgContains(message, "regalo") or MsgContains(message, "free") then
+		if player:getStorageValue(WALTER_ONE_TIME_HTP_STORAGE) >= 1 then
+			npcHandler:say("You have already claimed your one-time bonus of 2,500 Hunting Task Points on this character.", npc, creature)
+		else
+			player:setStorageValue(WALTER_ONE_TIME_HTP_STORAGE, 1)
+			player:addTaskHuntingPoints(WALTER_ONE_TIME_HTP_AMOUNT)
+			syncTaskBoardBalances(player)
+			local pos = player:getPosition()
+			pos:sendMagicEffect(CONST_ME_FIREWORK_YELLOW)
+			pos:sendMagicEffect(CONST_ME_MAGIC_BLUE)
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You received a one-time bonus of 2,500 Hunting Task Points (HTP) from Walter Jaeger!")
+			npcHandler:say(
+				"Here you go! I have granted you a one-time bonus of 2,500 Hunting Task Points (HTP). You now have " ..
+				player:getTaskHuntingPoints() ..
+				" HTP. Spend them wisely in the Hunting Task Shop or on my {rewards}!",
+				npc,
+				creature
+			)
+		end
+		npcHandler:setTopic(playerId, 0)
+	elseif MsgContains(message, "rewards") then
 		npcHandler:say({
-			"Finishing prey hunting tasks will give you hunting task points (HTP). These can be exchanged for items of the following categories: {outfit}, {mount}, {trophies}, {special} and {furniture}. ...",
+			"Finishing prey hunting tasks will give you hunting task points (HTP). These can be exchanged for items of the following categories: {outfit}, {mount}, {trophies} and {furniture}. ...",
 			"Please note, that all items will be put into your Store inbox!",
 		}, npc, creature, 100)
 		npcHandler:setTopic(playerId, 1)
@@ -441,93 +349,7 @@ local function creatureSayCallback(npc, creature, type, message)
 		npcHandler:say("Prey hunting tasks should reduce the number of certain monsters. And if you fulfil them successfully I will show my appreciation and give you some {rewards} in exchange of hunting task points.", npc, creature)
 		npcHandler:setTopic(playerId, 0)
 	elseif MsgContains(message, "have") then
-		local bpVal = (player.getBountyPoints and player:getBountyPoints()) or math.max(0, player:getStorageValue(65420))
-		npcHandler:say("Right now you have " .. player:getTaskHuntingPoints() .. " HTP and " .. bpVal .. " Bounty Points.", npc, creature)
-		npcHandler:setTopic(playerId, 0)
-	elseif MsgContains(message, "addon doll") or (MsgContains(message, "addon") and (MsgContains(message, "doll") or MsgContains(message, "buy"))) then
-		local cost = 3000
-		if player:getTaskHuntingPoints() < cost then
-			npcHandler:say("You need " .. cost .. " Hunting Task Points to buy an addon doll, but you only have " .. player:getTaskHuntingPoints() .. " HTP.", npc, creature)
-		else
-			if player:removeTaskHuntingPoints(cost) then
-				player:addItem(8778, 1)
-				npcHandler:say("Here is your {addon doll}! Use it to choose and unlock any outfit with full addons.", npc, creature)
-				player:getPosition():sendMagicEffect(CONST_ME_MAGIC_BLUE)
-			end
-		end
-		npcHandler:setTopic(playerId, 0)
-	elseif MsgContains(message, "bounty amulet") or (MsgContains(message, "amulet") and (MsgContains(message, "bounty") or MsgContains(message, "buy"))) then
-		local cost = 2000
-		if player:getTaskHuntingPoints() < cost then
-			npcHandler:say("You need " .. cost .. " Hunting Task Points to buy a bounty amulet, but you only have " .. player:getTaskHuntingPoints() .. " HTP.", npc, creature)
-		else
-			if player:removeTaskHuntingPoints(cost) then
-				player:addItem(31268, 1)
-				npcHandler:say("Here is your {bounty amulet}! Equip it while hunting your active task monsters to benefit from defensive wards.", npc, creature)
-				player:getPosition():sendMagicEffect(CONST_ME_MAGIC_BLUE)
-			end
-		end
-		npcHandler:setTopic(playerId, 0)
-	elseif MsgContains(message, "bounty ring") or (MsgContains(message, "ring") and (MsgContains(message, "bounty") or MsgContains(message, "buy"))) then
-		local cost = 1500
-		if player:getTaskHuntingPoints() < cost then
-			npcHandler:say("You need " .. cost .. " Hunting Task Points to buy a bounty ring, but you only have " .. player:getTaskHuntingPoints() .. " HTP.", npc, creature)
-		else
-			if player:removeTaskHuntingPoints(cost) then
-				player:addItem(34080, 1)
-				npcHandler:say("Here is your {bounty ring}! Equip it while hunting your active task monsters to benefit from bounty upgrades.", npc, creature)
-				player:getPosition():sendMagicEffect(CONST_ME_MAGIC_GREEN)
-			end
-		end
-		npcHandler:setTopic(playerId, 0)
-	elseif MsgContains(message, "1000") or MsgContains(message, "1,000") then
-		if player:getTaskHuntingPoints() < 4000 then
-			npcHandler:say("You need 4,000 Hunting Task Points to buy 1,000 Bounty Points, but you only have " .. player:getTaskHuntingPoints() .. " HTP.", npc, creature)
-		else
-			if player:removeTaskHuntingPoints(4000) then
-				local curBP = (player.getBountyPoints and player:getBountyPoints()) or math.max(0, player:getStorageValue(65420))
-				local newBP = curBP + 1000
-				if player.setBountyPoints then player:setBountyPoints(newBP) else player:setStorageValue(65420, newBP) end
-				npcHandler:say("Here you are! 1,000 Bounty Points added. You now have " .. newBP .. " Bounty Points.", npc, creature)
-				player:getPosition():sendMagicEffect(CONST_ME_MAGIC_GREEN)
-			end
-		end
-		npcHandler:setTopic(playerId, 0)
-	elseif MsgContains(message, "500") then
-		if player:getTaskHuntingPoints() < 2000 then
-			npcHandler:say("You need 2,000 Hunting Task Points to buy 500 Bounty Points, but you only have " .. player:getTaskHuntingPoints() .. " HTP.", npc, creature)
-		else
-			if player:removeTaskHuntingPoints(2000) then
-				local curBP = (player.getBountyPoints and player:getBountyPoints()) or math.max(0, player:getStorageValue(65420))
-				local newBP = curBP + 500
-				if player.setBountyPoints then player:setBountyPoints(newBP) else player:setStorageValue(65420, newBP) end
-				npcHandler:say("Here you are! 500 Bounty Points added. You now have " .. newBP .. " Bounty Points.", npc, creature)
-				player:getPosition():sendMagicEffect(CONST_ME_MAGIC_GREEN)
-			end
-		end
-		npcHandler:setTopic(playerId, 0)
-	elseif MsgContains(message, "250") then
-		if player:getTaskHuntingPoints() < 1000 then
-			npcHandler:say("You need 1,000 Hunting Task Points to buy 250 Bounty Points, but you only have " .. player:getTaskHuntingPoints() .. " HTP.", npc, creature)
-		else
-			if player:removeTaskHuntingPoints(1000) then
-				local curBP = (player.getBountyPoints and player:getBountyPoints()) or math.max(0, player:getStorageValue(65420))
-				local newBP = curBP + 250
-				if player.setBountyPoints then player:setBountyPoints(newBP) else player:setStorageValue(65420, newBP) end
-				npcHandler:say("Here you are! 250 Bounty Points added. You now have " .. newBP .. " Bounty Points.", npc, creature)
-				player:getPosition():sendMagicEffect(CONST_ME_MAGIC_GREEN)
-			end
-		end
-		npcHandler:setTopic(playerId, 0)
-	elseif MsgContains(message, "bounty") or MsgContains(message, "bp") then
-		local bpVal = (player.getBountyPoints and player:getBountyPoints()) or math.max(0, player:getStorageValue(65420))
-		npcHandler:say({
-			"I can exchange your Hunting Task Points (HTP) for Bounty Points (BP) to upgrade your Bounty Equipment (Ring & Amulet):\n" ..
-			"- {250 bounty points} for 1,000 HTP\n" ..
-			"- {500 bounty points} for 2,000 HTP\n" ..
-			"- {1000 bounty points} for 4,000 HTP\n" ..
-			"You currently have " .. bpVal .. " BP. You can also buy a {bounty ring} (1,500 HTP) and a {bounty amulet} (2,000 HTP) directly from me or in my {special} rewards!",
-		}, npc, creature, 100)
+		npcHandler:say("Right now you have " .. player:getTaskHuntingPoints() .. " HTP.", npc, creature)
 		npcHandler:setTopic(playerId, 0)
 
 		-- Add task hunting points history here.
@@ -572,14 +394,6 @@ local function creatureSayCallback(npc, creature, type, message)
 				npcHandler:say("I offer you the " .. getOffersString(config.furniture, true) .. ".", npc, creature)
 				npcHandler:setTopic(playerId, config.topics.furniture)
 			end
-		elseif MsgContains(message, "special") then
-			if config == nil or config.misc == nil or #config.misc == 0 then
-				npcHandler:say("ERROR NPC WalterJaeger> Yodef: Encontraste un bug. Copia y mandame este mensaje. Disculpa la molestia <3", npc, creature)
-				npcHandler:setTopic(playerId, 0)
-			else
-				npcHandler:say("I offer " .. getOffersString(config.misc, true) .. ".", npc, creature)
-				npcHandler:setTopic(playerId, config.topics.misc)
-			end
 		end
 
 		-- Offer topics
@@ -619,26 +433,6 @@ local function creatureSayCallback(npc, creature, type, message)
 					if player:getTaskHuntingPoints() >= offerTable.value then
 						if processItemInboxPurchase(player, offerTable.name, offerTable.itemId) and player:removeTaskHuntingPoints(offerTable.value) then
 							npcHandler:say("Here you have it.", npc, creature)
-						else
-							npcHandler:say("Sorry, but you don't have enough slots on your inbox or capacity.", npc, creature)
-						end
-					else
-						npcHandler:say("Sorry, but you don't have enough hunting task points.", npc, creature)
-					end
-				else
-					return true
-				end
-			end
-			npcHandler:setTopic(playerId, 0)
-		elseif npcHandler:getTopic(playerId) == config.topics.misc then
-			if config ~= nil and config.misc ~= nil and #config.misc > 0 then
-				local offerTable = getOfferByName(message, config.misc, npcHandler:getTopic(playerId))
-				if offerTable ~= nil then
-					if player:getTaskHuntingPoints() >= offerTable.value then
-					--processItemInboxPurchase(player, offerTable.name, offerTable.itemId, offerTable.amount) and
-						if  player:removeTaskHuntingPoints(offerTable.value) then
-							player:addItem(offerTable.itemId, offerTable.amount)
-							npcHandler:say("Enjoy it!", npc, creature)
 						else
 							npcHandler:say("Sorry, but you don't have enough slots on your inbox or capacity.", npc, creature)
 						end
@@ -723,7 +517,7 @@ local function creatureSayCallback(npc, creature, type, message)
 	return true
 end
 
-npcHandler:setMessage(MESSAGE_GREET, "Good hunting! I can offer you some lovely {rewards} for finishing prey hunting tasks! I can also exchange HTP for {bounty} points. Furthermore I can tell you how many hunting task points (HTP) you actually {have} and you have already {spent}.")
+npcHandler:setMessage(MESSAGE_GREET, "Good hunting! I can offer you some lovely {rewards} for finishing prey hunting tasks, plus a one-time {bonus} of 2,500 Hunting Task Points for each character! Furthermore I can tell you how many hunting task points (HTP) you actually {have} and you have already {spent}.")
 npcHandler:setMessage(MESSAGE_FAREWELL, "Keep on hunting!")
 npcHandler:setMessage(MESSAGE_WALKAWAY, "Keep on hunting!")
 
