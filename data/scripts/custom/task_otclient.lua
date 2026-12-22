@@ -64,8 +64,17 @@ local function jsonEncode(val)
 	return "null"
 end
 
-local function sendExtendedOpcode(player, opcode, payload)
+local function isActualOtClient(player)
 	if not player or not player:isPlayer() then
+		return false
+	end
+	local client = player:getClient()
+	local osId = client and tonumber(client.os) or 0
+	return osId >= (CLIENTOS_OTCLIENT_LINUX or 10)
+end
+
+local function sendExtendedOpcode(player, opcode, payload)
+	if not isActualOtClient(player) then
 		return
 	end
 	local msg = NetworkMessage()
@@ -92,7 +101,7 @@ local function isInBattle(player)
 end
 
 function TaskSystem.isOtcPlayer(player)
-	return player ~= nil and TaskSystem.otcPlayers[player:getGuid()] == true
+	return isActualOtClient(player) and TaskSystem.otcPlayers[player:getGuid()] == true
 end
 
 function TaskSystem.sendOtcState(player, openWindow, statusMessage, statusType)
@@ -264,7 +273,10 @@ local otcLogin = CreatureEvent("TacoTaskOtcLogin")
 otcLogin:type("login")
 
 function otcLogin.onLogin(player)
-	player:registerEvent("TacoTaskExtendedOpcode")
+	TaskSystem.otcPlayers[player:getGuid()] = nil
+	if isActualOtClient(player) then
+		player:registerEvent("TacoTaskExtendedOpcode")
+	end
 	return true
 end
 
