@@ -15,9 +15,8 @@ local function openMainWindow(player)
 		return true
 	end
 
-	local tile = player:getTile()
-	if not tile or not tile:hasFlag(TILESTATE_PROTECTIONZONE) then
-		player:sendTextMessage(MESSAGE_STATUS, "You can only open the Task Board inside a protection zone.")
+	if player:hasCondition(CONDITION_INFIGHT) then
+		player:sendTextMessage(MESSAGE_STATUS, "You cannot use !task while in battle. Wait until the battle sign disappears.")
 		player:getPosition():sendMagicEffect(CONST_ME_POFF)
 		return true
 	end
@@ -558,9 +557,13 @@ TaskSystem.openMainWindow = openMainWindow
 local taskTalk = TalkAction("!task", "/task")
 
 function taskTalk.onSay(player, words, param)
-	local tile = player:getTile()
-	if not tile or not tile:hasFlag(TILESTATE_PROTECTIONZONE) then
-		player:sendTextMessage(MESSAGE_STATUS, "You can only open the Task Board inside a protection zone.")
+	if TaskSystem.isOtcPlayer and TaskSystem.isOtcPlayer(player) then
+		TaskSystem.sendOtcState(player, true, "", "info")
+		return true
+	end
+
+	if player:hasCondition(CONDITION_INFIGHT) then
+		player:sendTextMessage(MESSAGE_STATUS, "You cannot use !task while in battle. Wait until the battle sign disappears.")
 		player:getPosition():sendMagicEffect(CONST_ME_POFF)
 		return true
 	end

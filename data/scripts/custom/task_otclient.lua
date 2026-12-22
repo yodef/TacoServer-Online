@@ -87,9 +87,8 @@ local function formatMonsters(creatures, fallback)
 	return table.concat(out, ", ")
 end
 
-local function isInPz(player)
-	local tile = player:getTile()
-	return tile ~= nil and tile:hasFlag(TILESTATE_PROTECTIONZONE)
+local function isInBattle(player)
+	return player ~= nil and player:hasCondition(CONDITION_INFIGHT)
 end
 
 function TaskSystem.isOtcPlayer(player)
@@ -157,7 +156,8 @@ function TaskSystem.sendOtcState(player, openWindow, statusMessage, statusType)
 	local payload = {
 		action = "state",
 		openWindow = openWindow == true,
-		inPz = isInPz(player),
+		inBattle = isInBattle(player),
+		inPz = not isInBattle(player),
 		htp = player:getTaskHuntingPoints(),
 		completedTotal = math.max(0, player:getStorageValue(TaskSystem.Storages.ranking)),
 		maxActive = TaskSystem.Config.maxActiveTasks or 3,
@@ -209,8 +209,8 @@ function otcOpcodeEvent.onExtendedOpcode(player, opcode, buffer)
 	elseif cmd == "open" or cmd == "refresh" then
 		TaskSystem.sendOtcState(player, cmd == "open", "", "info")
 	elseif cmd == "accept" and arg1 then
-		if not isInPz(player) then
-			TaskSystem.sendOtcState(player, true, "You must be inside a Protection Zone to accept a task.", "error")
+		if isInBattle(player) then
+			TaskSystem.sendOtcState(player, true, "You cannot accept a task while in battle. Wait until the battle sign disappears.", "error")
 			return true
 		end
 		local ok, reasonOrSlot, taskObj = player:startTask(arg1)
@@ -224,8 +224,8 @@ function otcOpcodeEvent.onExtendedOpcode(player, opcode, buffer)
 			TaskSystem.sendOtcState(player, true, tostring(reasonOrSlot or "Cannot start task."), "error")
 		end
 	elseif cmd == "claim" and arg1 then
-		if not isInPz(player) then
-			TaskSystem.sendOtcState(player, true, "You must be inside a Protection Zone to claim rewards.", "error")
+		if isInBattle(player) then
+			TaskSystem.sendOtcState(player, true, "You cannot claim rewards while in battle. Wait until the battle sign disappears.", "error")
 			return true
 		end
 		local ok, taskOrErr = player:claimTask(arg1)
@@ -239,8 +239,8 @@ function otcOpcodeEvent.onExtendedOpcode(player, opcode, buffer)
 			TaskSystem.sendOtcState(player, true, tostring(taskOrErr or "Cannot claim task."), "error")
 		end
 	elseif cmd == "cancel" and arg1 then
-		if not isInPz(player) then
-			TaskSystem.sendOtcState(player, true, "You must be inside a Protection Zone to cancel a task.", "error")
+		if isInBattle(player) then
+			TaskSystem.sendOtcState(player, true, "You cannot cancel a task while in battle. Wait until the battle sign disappears.", "error")
 			return true
 		end
 		local ok, taskOrErr = player:cancelTask(arg1)
