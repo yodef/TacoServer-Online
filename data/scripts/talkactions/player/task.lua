@@ -10,6 +10,11 @@ end
 -- =============================================================================
 
 local function openMainWindow(player)
+	if TaskSystem.isOtcPlayer and TaskSystem.isOtcPlayer(player) then
+		TaskSystem.sendOtcState(player, true, "", "info")
+		return true
+	end
+
 	local tile = player:getTile()
 	if not tile or not tile:hasFlag(TILESTATE_PROTECTIONZONE) then
 		player:sendTextMessage(MESSAGE_STATUS, "You can only open the Task Board inside a protection zone.")

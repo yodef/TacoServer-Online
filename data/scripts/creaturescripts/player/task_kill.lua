@@ -131,6 +131,9 @@ function taskKill.onKill(player, target, lastHit)
 							local added = math.min(killAmount, task.count - current)
 							current = current + added
 							p:setStorageValue(slot.count, current)
+							if TaskSystem.pushOtcKillProgress then
+								TaskSystem.pushOtcKillProgress(p)
+							end
 							if current >= task.count then
 								local pos = p:getPosition()
 								p:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Task completed! You can now claim your HTPs!")
