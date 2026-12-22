@@ -137,12 +137,12 @@ StanceSystem.AuraDefinitions = {
 	["exposed-weakness"] = {
 		name = "Aura of Exposed Weakness",
 		vocation = "sorcerer",
-		desc = "Spells, runes & attacks apply Expose Weakness (+8% damage taken / Elemental Pierce)",
+		desc = "Spells, runes & attacks apply Expose Weakness (-10% enemy damage, -20% w/ Wheel)",
 	},
 	["sapped-strength"] = {
 		name = "Aura of Sapped Strength",
 		vocation = "sorcerer",
-		desc = "Spells, runes & attacks apply Sap Strength (-10% enemy damage, -20% w/ Wheel)",
+		desc = "Spells, runes & attacks apply Sap Strength (+8% damage taken / Elemental Pierce)",
 	},
 }
 

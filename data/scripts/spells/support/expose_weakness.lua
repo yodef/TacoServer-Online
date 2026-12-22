@@ -8,9 +8,18 @@ local function targetFunction(creature, target)
 		return true
 	end
 
-	local condition = Condition(CONDITION_ATTRIBUTES)
+	local buff = 90
+	if player then
+		local grade = player:upgradeSpellsWOD("Sap Strength")
+		if grade == WHEEL_GRADE_UPGRADED then
+			buff = 80
+		end
+	end
+
+	local condition = Condition(CONDITION_ATTRIBUTES, CONDITIONID_COMBAT, 243)
+	condition:setParameter(CONDITION_PARAM_SUBID, 243)
 	condition:setParameter(CONDITION_PARAM_TICKS, 16000)
-	condition:setParameter(CONDITION_PARAM_BUFF_DAMAGERECEIVED, 108)
+	condition:setParameter(CONDITION_PARAM_BUFF_DAMAGEDEALT, buff)
 
 	local grade = 0
 	if player then

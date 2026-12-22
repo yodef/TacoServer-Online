@@ -43,13 +43,13 @@ local function applySorcererAuraDebuff(attacker, target, auraKey)
 	condition:setParameter(CONDITION_PARAM_TICKS, 16000)
 
 	if auraKey == "exposed-weakness" then
-		condition:setParameter(CONDITION_PARAM_BUFF_DAMAGERECEIVED, 108)
-	elseif auraKey == "sapped-strength" then
 		local debuffVal = 90
 		if attacker.upgradeSpellsWOD and attacker:upgradeSpellsWOD("Sap Strength") == WHEEL_GRADE_UPGRADED then
 			debuffVal = 80
 		end
 		condition:setParameter(CONDITION_PARAM_BUFF_DAMAGEDEALT, debuffVal)
+	elseif auraKey == "sapped-strength" then
+		condition:setParameter(CONDITION_PARAM_BUFF_DAMAGERECEIVED, 108)
 	else
 		return
 	end
