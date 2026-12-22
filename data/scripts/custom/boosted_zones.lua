@@ -258,6 +258,10 @@ lootCallback:register()
 local zoneTalk = TalkAction("!zone", "/zone", "!boostedzone")
 
 function zoneTalk.onSay(player, words, param)
+	if TacoHub and TacoHub.isOtcPlayer and TacoHub.isOtcPlayer(player) then
+		TacoHub.sendTab(player, "zones", true)
+		return true
+	end
 	if not BoostedZones.activeMid or not BoostedZones.activeHigh then
 		BoostedZones.rotate(false)
 	end

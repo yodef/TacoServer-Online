@@ -331,6 +331,10 @@ end
 local dailyBossTalk = TalkAction("!dailyboss", "/dailyboss")
 
 function dailyBossTalk.onSay(player, words, param)
+	if TacoHub and TacoHub.isOtcPlayer and TacoHub.isOtcPlayer(player) then
+		TacoHub.sendTab(player, "dailyboss", true)
+		return true
+	end
 	DailyBossChallenge.refresh(false, false)
 	local today = DailyBossChallenge.currentDay
 

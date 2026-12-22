@@ -316,6 +316,10 @@ bmLoot:register()
 local bmTalk = TalkAction("!bestiarybonus", "/bestiarybonus", "!milestones")
 
 function bmTalk.onSay(player, words, param)
+	if TacoHub and TacoHub.isOtcPlayer and TacoHub.isOtcPlayer(player) then
+		TacoHub.sendTab(player, "bestiary", true)
+		return true
+	end
 	local entry = BestiaryMilestones.refreshPlayer(player, true)
 	local count = entry and entry.count or 0
 	local pct = entry and entry.bonusPct or 0

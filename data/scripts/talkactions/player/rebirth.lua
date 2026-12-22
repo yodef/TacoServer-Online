@@ -3,6 +3,10 @@ dofile(CORE_DIRECTORY .. "/scripts/lib/rebirth_lib.lua")
 local rebirthTalk = TalkAction("!rebirth", "/rebirth")
 
 function rebirthTalk.onSay(player, words, param)
+	if TacoHub and TacoHub.isOtcPlayer and TacoHub.isOtcPlayer(player) then
+		TacoHub.sendTab(player, "rebirth", true)
+		return true
+	end
 	local cfg = RebirthSystem.Config
 	local rb = player:getRebirths()
 	local nextRb = rb + 1
@@ -62,6 +66,10 @@ rebirthTalk:register()
 local topRebirthTalk = TalkAction("!toprebirth", "/toprebirth")
 
 function topRebirthTalk.onSay(player, words, param)
+	if TacoHub and TacoHub.isOtcPlayer and TacoHub.isOtcPlayer(player) then
+		TacoHub.sendTab(player, "rebirth", true)
+		return true
+	end
 	local resultId = db.storeQuery(
 		"SELECT `name`, `rebirths`, `level` FROM `players` WHERE `group_id` < 4 AND `account_id` != 1 AND `deletion` = 0 ORDER BY `rebirths` DESC, `level` DESC, `experience` DESC LIMIT 10;"
 	)

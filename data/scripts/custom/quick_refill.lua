@@ -68,12 +68,12 @@ local function isInPz(player)
 	return tile ~= nil and tile:hasFlag(TILESTATE_PROTECTIONZONE)
 end
 
-local function getPresetAmount(player, itemId)
+function QuickRefill.getPresetAmount(player, itemId)
 	local val = tonumber(player:kv():scoped("quick-refill"):get(tostring(itemId))) or 0
 	return math.max(0, math.floor(val))
 end
 
-local function setPresetAmount(player, itemId, amount)
+function QuickRefill.setPresetAmount(player, itemId, amount)
 	amount = math.max(0, math.floor(tonumber(amount) or 0))
 	player:kv():scoped("quick-refill"):set(tostring(itemId), amount)
 end
@@ -82,7 +82,7 @@ local function getConfiguredPreset(player)
 	local list = {}
 	for _, cat in ipairs(QuickRefill.Categories) do
 		for _, it in ipairs(cat.items) do
-			local targetAmt = getPresetAmount(player, it.id)
+			local targetAmt = QuickRefill.getPresetAmount(player, it.id)
 			if targetAmt > 0 then
 				table.insert(list, { item = it, target = targetAmt })
 			end
@@ -91,7 +91,7 @@ local function getConfiguredPreset(player)
 	return list
 end
 
-local function clearPreset(player)
+function QuickRefill.clearPreset(player)
 	local kv = player:kv():scoped("quick-refill")
 	for _, cat in ipairs(QuickRefill.Categories) do
 		for _, it in ipairs(cat.items) do
@@ -100,17 +100,19 @@ local function clearPreset(player)
 	end
 end
 
-local function executeRefill(player)
+function QuickRefill.executeRefill(player)
 	if not isInPz(player) then
-		player:sendTextMessage(MESSAGE_STATUS, "You can only use !supplies inside a protection zone.")
+		local msg = "You can only refill supplies inside a Protection Zone."
+		player:sendTextMessage(MESSAGE_STATUS, msg)
 		player:getPosition():sendMagicEffect(CONST_ME_POFF)
-		return
+		return false, msg
 	end
 
 	local preset = getConfiguredPreset(player)
 	if #preset == 0 then
-		player:sendTextMessage(MESSAGE_STATUS, "[Quick Supplies] Your preset is empty! Use !supplies -> Configure Preset first.")
-		return
+		local msg = "Your supply preset is empty! Set target quantities first."
+		player:sendTextMessage(MESSAGE_STATUS, "[Quick Supplies] " .. msg)
+		return false, msg
 	end
 
 	local totalSpent = 0
@@ -177,23 +179,27 @@ local function executeRefill(player)
 
 	if #boughtParts == 0 then
 		if #skippedNotes > 0 then
-			player:sendTextMessage(MESSAGE_STATUS, "[Quick Supplies] Could not refill: " .. table.concat(skippedNotes, ", ") .. ".")
+			local msg = "Could not refill: " .. table.concat(skippedNotes, ", ") .. "."
+			player:sendTextMessage(MESSAGE_STATUS, "[Quick Supplies] " .. msg)
+			return false, msg
 		else
-			player:sendTextMessage(MESSAGE_LOOK, "[Quick Supplies] Your supplies are already full according to your preset!")
+			local msg = "Your supplies are already full according to your preset!"
+			player:sendTextMessage(MESSAGE_LOOK, "[Quick Supplies] " .. msg)
+			return true, msg
 		end
-		return
 	end
 
 	player:getPosition():sendMagicEffect(CONST_ME_MAGIC_BLUE)
 	local summary = string.format(
-		"[Quick Supplies] Purchased %s for %d gp.",
+		"Purchased %s for %d gp.",
 		table.concat(boughtParts, ", "),
 		totalSpent
 	)
 	if #skippedNotes > 0 then
 		summary = summary .. " (" .. table.concat(skippedNotes, "; ") .. ")"
 	end
-	player:sendTextMessage(MESSAGE_LOOK, summary)
+	player:sendTextMessage(MESSAGE_LOOK, "[Quick Supplies] " .. summary)
+	return true, summary
 end
 
 -- Forward declarations for modal navigation
@@ -203,7 +209,7 @@ local openCategoryItems
 local openAmountPicker
 
 openAmountPicker = function(player, catIndex, item)
-	local currentAmt = getPresetAmount(player, item.id)
+	local currentAmt = QuickRefill.getPresetAmount(player, item.id)
 	local window = ModalWindow({
 		title = "Refill Amount - " .. item.name,
 		message = string.format(
@@ -216,7 +222,7 @@ openAmountPicker = function(player, catIndex, item)
 		local label = (amt == 0) and "0 (Remove from preset)" or string.format("%d (%d gp max)", amt, amt * item.price)
 		window:addChoice(label, function(p, btn)
 			if btn.name == "Save" then
-				setPresetAmount(p, item.id, amt)
+				QuickRefill.setPresetAmount(p, item.id, amt)
 				p:sendTextMessage(MESSAGE_LOOK, string.format("[Quick Supplies] Set %s target to %d.", item.name, amt))
 				openCategoryItems(p, catIndex)
 			end
@@ -245,7 +251,7 @@ openCategoryItems = function(player, catIndex)
 	})
 
 	for _, it in ipairs(cat.items) do
-		local amt = getPresetAmount(player, it.id)
+		local amt = QuickRefill.getPresetAmount(player, it.id)
 		local tag = amt > 0 and string.format(" [Preset: %d]", amt) or ""
 		local label = string.format("%s (%d gp)%s", it.name, it.price, tag)
 		window:addChoice(label, function(p, btn)
@@ -318,7 +324,7 @@ openMainWindow = function(player)
 
 	window:addChoice("Refill Now (Buy Missing Supplies)", function(p, btn)
 		if btn.name == "Select" then
-			executeRefill(p)
+			QuickRefill.executeRefill(p)
 		end
 		return true
 	end)
@@ -332,7 +338,7 @@ openMainWindow = function(player)
 
 	window:addChoice("Clear Preset", function(p, btn)
 		if btn.name == "Select" then
-			clearPreset(p)
+			QuickRefill.clearPreset(p)
 			p:sendTextMessage(MESSAGE_LOOK, "[Quick Supplies] Your supply preset has been cleared.")
 			openMainWindow(p)
 		end
@@ -349,15 +355,20 @@ end
 local refillTalk = TalkAction("!supplies", "/supplies", "!restock", "/restock")
 
 function refillTalk.onSay(player, words, param)
-	if not isInPz(player) then
-		player:sendTextMessage(MESSAGE_STATUS, "You can only use !supplies inside a protection zone.")
-		player:getPosition():sendMagicEffect(CONST_ME_POFF)
+	param = (param or ""):gsub("^%s*(.-)%s*$", "%1"):lower()
+	if param == "now" or param == "buy" then
+		QuickRefill.executeRefill(player)
 		return true
 	end
 
-	param = (param or ""):gsub("^%s*(.-)%s*$", "%1"):lower()
-	if param == "now" or param == "buy" then
-		executeRefill(player)
+	if TacoHub and TacoHub.isOtcPlayer and TacoHub.isOtcPlayer(player) then
+		TacoHub.sendTab(player, "supplies", true)
+		return true
+	end
+
+	if not isInPz(player) then
+		player:sendTextMessage(MESSAGE_STATUS, "You can only use !supplies inside a protection zone.")
+		player:getPosition():sendMagicEffect(CONST_ME_POFF)
 		return true
 	end
 
