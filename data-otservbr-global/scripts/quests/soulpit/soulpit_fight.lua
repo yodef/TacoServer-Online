@@ -27,8 +27,8 @@ function soulPitAction.onUse(player, item, fromPosition, target, toPosition, isH
 	end
 
 	if target and target:getId() == SoulPit.obeliskActive then
-		creature:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Someone is fighting in the soulpit!")
-		return false
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Someone is fighting in the soulpit!")
+		return true
 	end
 	if not target or target:getId() ~= SoulPit.obeliskInactive then
 		return false
@@ -42,7 +42,9 @@ function soulPitAction.onUse(player, item, fromPosition, target, toPosition, isH
 	end
 
 	if not isParticipant then
-		return false
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Stand on one of the 5 tiles south of the obelisk to enter the Soulpit.")
+		player:getPosition():sendMagicEffect(CONST_ME_POFF)
+		return true
 	end
 
 	local lever = Lever()
@@ -161,3 +163,18 @@ for _, itemType in pairs(SoulPit.soulCores) do
 	end
 end
 soulPitAction:register()
+
+
+local obeliskClickAction = Action()
+function obeliskClickAction.onUse(player, item, fromPosition, target, toPosition, isHotkey)
+	if item:getId() == SoulPit.obeliskActive then
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Someone is currently fighting inside the Soulpit! Please wait until the arena is free.")
+	else
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "To enter the Soulpit, stand on one of the 5 tiles south of this obelisk and use a Soul Core on it (Use with...).")
+		item:getPosition():sendMagicEffect(CONST_ME_MAGIC_BLUE)
+	end
+	return true
+end
+
+obeliskClickAction:id(SoulPit.obeliskInactive, SoulPit.obeliskActive)
+obeliskClickAction:register()
