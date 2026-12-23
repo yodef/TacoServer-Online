@@ -465,11 +465,11 @@ TaskSystem.Tasks = {
 		rewards = { points = 1050 },
 	},
 	[412] = {
-		name = "Werehyaenas & Werecrocodiles",
+		name = "Werehyaenas",
 		categoryId = 3,
 		level = 150,
 		count = 800,
-		creatures = { "werehyaena", "werehyaena shaman", "werecrocodile" },
+		creatures = { "werehyaena", "werehyaena shaman" },
 		rewards = { points = 1400 },
 	},
 	[501] = {
@@ -553,11 +553,11 @@ TaskSystem.Tasks = {
 		rewards = { points = 1800 },
 	},
 	[517] = {
-		name = "Werehyaenas & Weretigers",
+		name = "Werecrocodiles & Weretigers",
 		categoryId = 3,
 		level = 180,
 		count = 800,
-		creatures = { "werehyaena", "werehyaena shaman", "werecrocodile", "feral werecrocodile", "weretiger", "white weretiger" },
+		creatures = { "werecrocodile", "feral werecrocodile", "weretiger", "white weretiger" },
 		rewards = { points = 1800 },
 	},
 	[506] = {
