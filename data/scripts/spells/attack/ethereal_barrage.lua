@@ -38,7 +38,11 @@ function spell.onCastSpell(creature, var)
 	local targetCreature = nil
 	local centerPos = nil
 
-	if varNum and varNum > 0 and Creature(varNum) then
+	local aimPos, aimCreature = _G.consumeTacoAimedSpellTarget and _G.consumeTacoAimedSpellTarget(player)
+	if aimPos then
+		centerPos = aimPos
+		targetCreature = aimCreature
+	elseif varNum and varNum > 0 and Creature(varNum) then
 		targetCreature = Creature(varNum)
 		centerPos = targetCreature:getPosition()
 	elseif varPos and varPos.x and varPos.x > 0 and (varPos.x ~= playerPos.x or varPos.y ~= playerPos.y or varPos.z ~= playerPos.z) then
