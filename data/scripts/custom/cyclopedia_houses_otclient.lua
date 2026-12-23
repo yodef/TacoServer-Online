@@ -2,6 +2,12 @@
 local OPCODE_CYCLOPEDIA_HOUSES = 212
 local ownerNameCache = {}
 
+local function jsonEscape(s)
+	s = tostring(s or "")
+	s = s:gsub("\\", "\\\\"):gsub('"', '\\"'):gsub("\n", "\\n"):gsub("\r", "")
+	return s
+end
+
 local function resolveOwnerName(guid)
 	if not guid or guid <= 0 then
 		return ""
@@ -73,11 +79,22 @@ local function handleHouseRequest(player, townFilter)
 	end
 
 	table.sort(out, function(a, b) return a.name < b.name end)
-	player:sendExtendedOpcode(OPCODE_CYCLOPEDIA_HOUSES, json.encode({
-		action = "list",
-		town = townFilter or "",
-		houses = out,
-	}))
+
+	local parts = {}
+	for i = 1, #out do
+		local h = out[i]
+		parts[i] = string.format(
+			'{"id":%d,"name":"%s","rent":%d,"price":%d,"beds":%d,"sqm":%d,"gh":%s,"rented":%s,"state":%d,"owner":"%s","isYourOwner":%s,"town":"%s"}',
+			h.id, jsonEscape(h.name), h.rent, h.price, h.beds, h.sqm,
+			h.gh and "true" or "false",
+			h.rented and "true" or "false",
+			h.state, jsonEscape(h.owner),
+			h.isYourOwner and "true" or "false",
+			jsonEscape(h.town)
+		)
+	end
+	local payload = '{"action":"list","town":"' .. jsonEscape(townFilter or "") .. '","houses":[' .. table.concat(parts, ",") .. ']}'
+	player:sendExtendedOpcode(OPCODE_CYCLOPEDIA_HOUSES, payload)
 end
 
 local housesOpcode = CreatureEvent("CyclopediaHousesOpcode")
@@ -85,12 +102,13 @@ function housesOpcode.onExtendedOpcode(player, opcode, buffer)
 	if opcode ~= OPCODE_CYCLOPEDIA_HOUSES then
 		return true
 	end
-	local ok, data = pcall(json.decode, buffer)
-	if not ok or type(data) ~= "table" then
+	if type(buffer) ~= "string" then
 		return true
 	end
-	if data.action == "list" then
-		handleHouseRequest(player, data.town or "")
+	local action = buffer:match('"action"%s*:%s*"([^"]*)"')
+	if action == "list" then
+		local town = buffer:match('"town"%s*:%s*"([^"]*)"') or ""
+		handleHouseRequest(player, town)
 	end
 	return true
 end
