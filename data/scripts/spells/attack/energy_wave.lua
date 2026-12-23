@@ -41,10 +41,10 @@ function spell.onCastSpell(creature, var)
 	local player = creature:getPlayer()
 	if creature and player then
 		if player:getWheelSpellAdditionalArea("Energy Wave") or player:upgradeSpellsWOD("Energy Wave") > 0 then
-			return combatWOD:execute(creature, var)
+			return (StanceSystem and StanceSystem.executeSorcererSpell and select(1, StanceSystem.executeSorcererSpell(creature, combatWOD, var, COMBAT_ENERGYDAMAGE, CONST_ME_ENERGYAREA, CONST_ANI_ENERGY, "wave")) or combatWOD:execute(creature, var))
 		end
 	end
-	return combat:execute(creature, var)
+	return (StanceSystem and StanceSystem.executeSorcererSpell and select(1, StanceSystem.executeSorcererSpell(creature, combat, var, COMBAT_ENERGYDAMAGE, CONST_ME_ENERGYAREA, CONST_ANI_ENERGY, "wave")) or combat:execute(creature, var))
 end
 
 spell:group("attack")

@@ -106,7 +106,7 @@ function spell.onCastSpell(creature, var)
 	end
 
 	local combatIndex = math.min(grade, #combat)
-	return combat[combatIndex]:execute(creature, var)
+	return (StanceSystem and StanceSystem.executeSorcererSpell and select(1, StanceSystem.executeSorcererSpell(creature, combat[combatIndex], var, COMBAT_DEATHDAMAGE, CONST_ME_MORTAREA, nil, "wave")) or combat[combatIndex]:execute(creature, var))
 end
 
 spell:group("attack", "greatbeams")

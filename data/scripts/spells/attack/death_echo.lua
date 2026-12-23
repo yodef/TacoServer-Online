@@ -35,15 +35,21 @@ end
 
 combatEcho:setCallback(CALLBACK_PARAM_LEVELMAGICVALUE, "onGetEchoFormulaValues")
 
-local function triggerEcho(playerId, pos)
+local function triggerEcho(playerId, pos, convStanceKey)
 	local player = Player(playerId)
 	if not player then
 		return
 	end
 
 	local var = Variant(pos)
-	combatEcho:execute(player, var)
-	pos:sendMagicEffect(CONST_ME_MORTAREA)
+	local convDef = convStanceKey and StanceSystem and StanceSystem.Definitions and StanceSystem.Definitions[convStanceKey] or nil
+	if convDef and StanceSystem.executeConvertedCombat then
+		StanceSystem.executeConvertedCombat(player, combatEcho, var, COMBAT_DEATHDAMAGE, CONST_ME_SMALLCLOUDS, convStanceKey)
+		pos:sendMagicEffect(convDef.areaEffect or convDef.effect or CONST_ME_MORTAREA)
+	else
+		combatEcho:execute(player, var)
+		pos:sendMagicEffect(CONST_ME_MORTAREA)
+	end
 end
 
 local spell = Spell("instant")
@@ -90,7 +96,13 @@ function spell.onCastSpell(creature, var)
 	end
 
 	var = Variant(centerPos)
-	if not combatInitial:execute(player, var) then
+	local ok, _, convStanceKey
+	if StanceSystem and StanceSystem.executeSorcererSpell then
+		ok, _, convStanceKey = StanceSystem.executeSorcererSpell(player, combatInitial, var, COMBAT_DEATHDAMAGE, CONST_ME_MORTAREA, nil, "area")
+	else
+		ok = combatInitial:execute(player, var)
+	end
+	if not ok then
 		return false
 	end
 
@@ -105,7 +117,7 @@ function spell.onCastSpell(creature, var)
 	condition:setTicks(cdMs / rate)
 	player:addCondition(condition)
 
-	addEvent(triggerEcho, 1000, player:getId(), centerPos)
+	addEvent(triggerEcho, 1000, player:getId(), centerPos, convStanceKey)
 	return true
 end
 

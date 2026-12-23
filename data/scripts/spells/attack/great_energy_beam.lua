@@ -71,9 +71,9 @@ function spell.onCastSpell(creature, var)
 		return false
 	end
 	if hasBeamMastery(player) then
-		return combatWOD:execute(creature, var)
+		return (StanceSystem and StanceSystem.executeSorcererSpell and select(1, StanceSystem.executeSorcererSpell(creature, combatWOD, var, COMBAT_ENERGYDAMAGE, CONST_ME_ENERGYAREA, nil, "wave")) or combatWOD:execute(creature, var))
 	end
-	return combat:execute(creature, var)
+	return (StanceSystem and StanceSystem.executeSorcererSpell and select(1, StanceSystem.executeSorcererSpell(creature, combat, var, COMBAT_ENERGYDAMAGE, CONST_ME_ENERGYAREA, nil, "wave")) or combat:execute(creature, var))
 end
 
 spell:group("attack", "greatbeams")

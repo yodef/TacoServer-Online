@@ -14,7 +14,7 @@ combat:setCallback(CALLBACK_PARAM_LEVELMAGICVALUE, "onGetFormulaValues")
 local spell = Spell("instant")
 
 function spell.onCastSpell(creature, var)
-	return combat:execute(creature, var)
+	return (StanceSystem and StanceSystem.executeSorcererSpell and select(1, StanceSystem.executeSorcererSpell(creature, combat, var, COMBAT_DEATHDAMAGE, CONST_ME_MORTAREA, CONST_ANI_DEATH, "strike")) or combat:execute(creature, var))
 end
 
 spell:group("attack")

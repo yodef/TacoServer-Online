@@ -10,6 +10,7 @@ StanceSystem.SUBID_AURA_DEBUFF = 1250
 
 -- Runtime tracking tables (in-memory, fast O(1))
 StanceSystem.ConversionState = StanceSystem.ConversionState or {}
+StanceSystem.ActiveInstantSpell = StanceSystem.ActiveInstantSpell or {}
 StanceSystem.AuraThrottle = StanceSystem.AuraThrottle or {}
 
 local function createCondition(subId, params)
@@ -91,8 +92,12 @@ StanceSystem.Definitions = {
 		subId = StanceSystem.SUBID_SORCERER,
 		element = COMBAT_FIREDAMAGE,
 		effect = CONST_ME_FIREATTACK,
+		areaEffect = CONST_ME_FIREAREA,
+		waveEffect = CONST_ME_HITBYFIRE,
+		strikeEffect = CONST_ME_FIREATTACK,
+		distanceEffect = CONST_ANI_FIRE,
 		params = {},
-		desc = "+4% Fire Spell Base Damage; Fire spells convert your next non-Fire spell/rune to Fire",
+		desc = "+4% Fire Spell Base Damage; Fire spells convert your next non-Fire spell to Fire",
 	},
 	["thunder"] = {
 		name = "Master of Thunder",
@@ -100,8 +105,12 @@ StanceSystem.Definitions = {
 		subId = StanceSystem.SUBID_SORCERER,
 		element = COMBAT_ENERGYDAMAGE,
 		effect = CONST_ME_ENERGYHIT,
+		areaEffect = CONST_ME_ENERGYAREA,
+		waveEffect = CONST_ME_PURPLEENERGY,
+		strikeEffect = CONST_ME_ENERGYHIT,
+		distanceEffect = CONST_ANI_ENERGYBALL,
 		params = {},
-		desc = "+4% Energy Spell Crit Chance; Energy spells convert your next non-Energy spell/rune to Energy",
+		desc = "+4% Energy Spell Crit Chance; Energy spells convert your next non-Energy spell to Energy",
 	},
 	["decay"] = {
 		name = "Master of Decay",
@@ -109,8 +118,12 @@ StanceSystem.Definitions = {
 		subId = StanceSystem.SUBID_SORCERER,
 		element = COMBAT_DEATHDAMAGE,
 		effect = CONST_ME_MORTAREA,
+		areaEffect = CONST_ME_MORTAREA,
+		waveEffect = CONST_ME_MORTAREA,
+		strikeEffect = CONST_ME_MORTAREA,
+		distanceEffect = CONST_ANI_SUDDENDEATH,
 		params = {},
-		desc = "+30% Death Spell Crit Extra Damage; Death spells convert your next non-Death spell/rune to Death",
+		desc = "+30% Death Spell Crit Extra Damage; Death spells convert your next non-Death spell to Death",
 	},
 
 	-- DRUID STANCES
@@ -347,4 +360,101 @@ function StanceSystem.triggerSharedConservationBounce(caster, primaryTarget, min
 
 	bestTarget:addHealth(bounceHeal)
 	bestTarget:getPosition():sendMagicEffect(CONST_ME_MAGIC_GREEN)
+end
+
+-- Sorcerer Elemental Stance Spell Execution Wrapper (instant spells ONLY, never runes)
+-- Swaps COMBAT_PARAM_TYPE, COMBAT_PARAM_EFFECT (and optional DISTANCEEFFECT) dynamically
+-- so the entire spell shape renders in the converted element's animation/color.
+function StanceSystem.executeSorcererSpell(creature, combat, var, origType, origEffect, origDistanceEffect, style)
+	local player = creature and creature:getPlayer() or nil
+	if not player then
+		return combat:execute(creature, var), false, nil
+	end
+
+	local stanceKey = StanceSystem.getActiveStance(player)
+	if stanceKey ~= "flames" and stanceKey ~= "thunder" and stanceKey ~= "decay" then
+		return combat:execute(creature, var), false, nil
+	end
+
+	local def = StanceSystem.Definitions[stanceKey]
+	if not def then
+		return combat:execute(creature, var), false, nil
+	end
+
+	local pid = player:getId()
+	local state = StanceSystem.ConversionState[pid]
+	if not state or state.stance ~= stanceKey then
+		state = { stance = stanceKey, armed = false }
+		StanceSystem.ConversionState[pid] = state
+	end
+
+	-- 1) Natural matching element spell: apply passive bonus in on_combat_stances & arm next non-matching spell
+	if origType == def.element then
+		StanceSystem.ActiveInstantSpell[pid] = { stance = stanceKey, converted = false, naturalElement = origType }
+		local ok = combat:execute(creature, var)
+		StanceSystem.ActiveInstantSpell[pid] = nil
+		if ok then
+			state.armed = true
+		end
+		return ok, false, nil
+	end
+
+	-- 2) Non-matching element spell while armed: convert element + full spell animation/color
+	if state.armed then
+		local convEffect = def.areaEffect or def.effect
+		if style == "wave" then
+			convEffect = def.waveEffect or convEffect
+		elseif style == "strike" then
+			convEffect = def.strikeEffect or convEffect
+		end
+
+		combat:setParameter(COMBAT_PARAM_TYPE, def.element)
+		if convEffect then
+			combat:setParameter(COMBAT_PARAM_EFFECT, convEffect)
+		end
+		if origDistanceEffect and def.distanceEffect then
+			combat:setParameter(COMBAT_PARAM_DISTANCEEFFECT, def.distanceEffect)
+		end
+
+		StanceSystem.ActiveInstantSpell[pid] = { stance = stanceKey, converted = true, naturalElement = origType }
+		local ok = combat:execute(creature, var)
+		StanceSystem.ActiveInstantSpell[pid] = nil
+
+		-- Always restore original combat parameters immediately
+		combat:setParameter(COMBAT_PARAM_TYPE, origType)
+		if origEffect then
+			combat:setParameter(COMBAT_PARAM_EFFECT, origEffect)
+		end
+		if origDistanceEffect then
+			combat:setParameter(COMBAT_PARAM_DISTANCEEFFECT, origDistanceEffect)
+		end
+
+		if ok then
+			state.armed = false
+			return true, true, stanceKey
+		end
+		return false, false, nil
+	end
+
+	-- 3) Non-matching spell without armed conversion: cast normally
+	return combat:execute(creature, var), false, nil
+end
+
+-- Helper for delayed secondary hits (e.g. Death Echo's 1s echo) that inherit the initial cast's conversion
+function StanceSystem.executeConvertedCombat(player, combat, var, origType, origEffect, convStanceKey)
+	local def = convStanceKey and StanceSystem.Definitions[convStanceKey] or nil
+	if not def then
+		return combat:execute(player, var)
+	end
+	local convEffect = def.areaEffect or def.effect
+	combat:setParameter(COMBAT_PARAM_TYPE, def.element)
+	if convEffect then
+		combat:setParameter(COMBAT_PARAM_EFFECT, convEffect)
+	end
+	local ok = combat:execute(player, var)
+	combat:setParameter(COMBAT_PARAM_TYPE, origType)
+	if origEffect then
+		combat:setParameter(COMBAT_PARAM_EFFECT, origEffect)
+	end
+	return ok
 end

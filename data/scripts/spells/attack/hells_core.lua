@@ -14,7 +14,7 @@ combat:setCallback(CALLBACK_PARAM_LEVELMAGICVALUE, "onGetFormulaValues")
 local spell = Spell("instant")
 
 function spell.onCastSpell(creature, variant)
-	return combat:execute(creature, variant)
+	return (StanceSystem and StanceSystem.executeSorcererSpell and select(1, StanceSystem.executeSorcererSpell(creature, combat, variant, COMBAT_FIREDAMAGE, CONST_ME_FIREAREA, nil, "area")) or combat:execute(creature, variant))
 end
 
 spell:group("attack", "focus")

@@ -79,61 +79,26 @@ function callback.creatureOnCombat(caster, target, damage)
 	if attackerPlayer then
 		local stanceKey = StanceSystem.getActiveStance(attackerPlayer)
 
-		-- A. SORCERER ELEMENTAL STANCES (flames / thunder / decay)
+		-- A. SORCERER ELEMENTAL STANCES (flames / thunder / decay) — instant spells ONLY (never runes)
 		if stanceKey == "flames" or stanceKey == "thunder" or stanceKey == "decay" then
 			local def = StanceSystem.Definitions[stanceKey]
-			if def and origin == ORIGIN_SPELL and origType ~= COMBAT_NONE and origType ~= COMBAT_HEALING then
-				local pid = attackerPlayer:getId()
-				local now = systemTime()
-				local state = StanceSystem.ConversionState[pid]
-				if not state or state.stance ~= stanceKey then
-					state = { stance = stanceKey, armed = false, consumingUntil = 0, consumingOrigType = COMBAT_NONE }
-					StanceSystem.ConversionState[pid] = state
-				end
-
-				-- 1) Passive bonus on NATURAL element spells
-				if origType == def.element then
-					if stanceKey == "flames" then
-						-- Master of Flames: +4% base damage on natural Fire spells
-						scaleDamageEntries(damage, 1.04)
-					elseif stanceKey == "thunder" then
-						-- Master of Thunder: +4% Critical Hit Chance on natural Energy spells
-						if not damage.critical and math.random(100) <= 4 then
-							damage.critical = true
-							scaleDamageEntries(damage, 1.50)
-							target:getPosition():sendMagicEffect(CONST_ME_CRITICAL_DAMAGE)
-						end
-					elseif stanceKey == "decay" then
-						-- Master of Decay: +30% Critical Extra Damage on natural Death spells (1.5x -> 1.8x)
-						if damage.critical then
-							scaleDamageEntries(damage, 1.20)
-						end
+			local activeSpell = StanceSystem.ActiveInstantSpell[attackerPlayer:getId()]
+			if def and activeSpell and activeSpell.stance == stanceKey and not activeSpell.converted and origin == ORIGIN_SPELL and origType == def.element then
+				-- Passive bonus on NATURAL element instant spells only
+				if stanceKey == "flames" then
+					-- Master of Flames: +4% base damage on natural Fire spells
+					scaleDamageEntries(damage, 1.04)
+				elseif stanceKey == "thunder" then
+					-- Master of Thunder: +4% Critical Hit Chance on natural Energy spells
+					if not damage.critical and math.random(100) <= 4 then
+						damage.critical = true
+						scaleDamageEntries(damage, 1.50)
+						target:getPosition():sendMagicEffect(CONST_ME_CRITICAL_DAMAGE)
 					end
-
-					-- Arm conversion trigger for the next non-matching spell/rune
-					state.armed = true
-					state.consumingUntil = 0
-					state.consumingOrigType = COMBAT_NONE
-				else
-					-- 2) Non-matching spell/rune: convert if armed OR part of the same AoE cast window
-					local shouldConvert = false
-					if state.consumingUntil > 0 and now <= state.consumingUntil and origType == state.consumingOrigType then
-						shouldConvert = true
-					elseif state.armed then
-						state.armed = false
-						state.consumingUntil = now + 50
-						state.consumingOrigType = origType
-						shouldConvert = true
-					end
-
-					if shouldConvert then
-						damage.primary.type = def.element
-						if damage.secondary and damage.secondary.type ~= COMBAT_NONE and damage.secondary.type ~= COMBAT_HEALING then
-							damage.secondary.type = def.element
-						end
-						if def.effect then
-							target:getPosition():sendMagicEffect(def.effect)
-						end
+				elseif stanceKey == "decay" then
+					-- Master of Decay: +30% Critical Extra Damage on natural Death spells (1.5x -> 1.8x)
+					if damage.critical then
+						scaleDamageEntries(damage, 1.20)
 					end
 				end
 			end
