@@ -1,0 +1,104 @@
+-- Cyclopedia Houses Bridge for OTClient Redemption (ExtendedOpcode 212)
+local OPCODE_CYCLOPEDIA_HOUSES = 212
+local ownerNameCache = {}
+
+local function resolveOwnerName(guid)
+	if not guid or guid <= 0 then
+		return ""
+	end
+	local online = Player(guid)
+	if online then
+		ownerNameCache[guid] = online:getName()
+		return ownerNameCache[guid]
+	end
+	if ownerNameCache[guid] then
+		return ownerNameCache[guid]
+	end
+	local res = db.storeQuery("SELECT `name` FROM `players` WHERE `id` = " .. tonumber(guid) .. " LIMIT 1")
+	if res then
+		local name = Result.getString(res, "name") or ""
+		Result.free(res)
+		ownerNameCache[guid] = name
+		return name
+	end
+	return ""
+end
+
+local function isOtcClient(player)
+	if not player then return false end
+	local client = player:getClient()
+	return client and client.os and client.os >= CLIENTOS_OTCLIENT_LINUX
+end
+
+local function handleHouseRequest(player, townFilter)
+	if not isOtcClient(player) then
+		return
+	end
+	local playerGuid = player:getGuid()
+	local filterLower = (townFilter or ""):lower()
+	local ownOnly = (filterLower == "" or filterLower == "own houses")
+
+	local houses = Game.getHouses() or {}
+	local out = {}
+	for _, house in ipairs(houses) do
+		local ownerGuid = house:getOwnerGuid() or 0
+		local town = house:getTown()
+		local townName = town and town:getName() or ""
+		local match = false
+		if ownOnly then
+			match = (ownerGuid == playerGuid and playerGuid > 0)
+		else
+			match = (townName:lower() == filterLower)
+		end
+
+		if match then
+			local hName = house:getName() or ("House #" .. tostring(house:getId()))
+			local isGh = hName:lower():find("guildhall", 1, true) ~= nil
+			local rented = (ownerGuid > 0)
+			table.insert(out, {
+				id = house:getId(),
+				name = hName,
+				rent = house:getRent() or 0,
+				price = house:getPrice() or 0,
+				beds = house:getBedCount() or 0,
+				sqm = house:getTileCount() or 0,
+				gh = isGh,
+				rented = rented,
+				state = rented and 2 or 0,
+				owner = rented and resolveOwnerName(ownerGuid) or "",
+				isYourOwner = (ownerGuid == playerGuid and playerGuid > 0),
+				town = townName,
+			})
+		end
+	end
+
+	table.sort(out, function(a, b) return a.name < b.name end)
+	player:sendExtendedOpcode(OPCODE_CYCLOPEDIA_HOUSES, json.encode({
+		action = "list",
+		town = townFilter or "",
+		houses = out,
+	}))
+end
+
+local housesOpcode = CreatureEvent("CyclopediaHousesOpcode")
+function housesOpcode.onExtendedOpcode(player, opcode, buffer)
+	if opcode ~= OPCODE_CYCLOPEDIA_HOUSES then
+		return true
+	end
+	local ok, data = pcall(json.decode, buffer)
+	if not ok or type(data) ~= "table" then
+		return true
+	end
+	if data.action == "list" then
+		handleHouseRequest(player, data.town or "")
+	end
+	return true
+end
+housesOpcode:register()
+
+local housesLogin = CreatureEvent("CyclopediaHousesLogin")
+function housesLogin.onLogin(player)
+	player:registerEvent("CyclopediaHousesOpcode")
+	return true
+end
+housesLogin:register()
