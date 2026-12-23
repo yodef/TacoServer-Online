@@ -7,8 +7,8 @@ end
 
 local combat = Combat()
 combat:setParameter(COMBAT_PARAM_TYPE, COMBAT_PHYSICALDAMAGE)
-combat:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_HITAREA)
-combat:setParameter(COMBAT_PARAM_DISTANCEEFFECT, CONST_ANI_ETHEREALSPEAR)
+combat:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_WHIRLWIND_BLOW_WHITE)
+combat:setParameter(COMBAT_PARAM_DISTANCEEFFECT, CONST_ANI_SPECTRALBOLT)
 combat:setParameter(COMBAT_PARAM_BLOCKARMOR, 1)
 combat:setArea(createCombatArea(AREA_CIRCLE3X3))
 
@@ -74,6 +74,7 @@ function spell.onCastSpell(creature, var)
 	if not combat:execute(player, execVar) then
 		return false
 	end
+	centerPos:sendMagicEffect(CONST_ME_PULSE_WHITE)
 
 	-- Stage I: 10% Life Leech
 	local grade = getEtherealBarrageGrade(player)

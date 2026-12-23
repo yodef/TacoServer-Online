@@ -7,8 +7,8 @@ end
 
 local combat = Combat()
 combat:setParameter(COMBAT_PARAM_TYPE, COMBAT_HOLYDAMAGE)
-combat:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_HOLYAREA)
-combat:setParameter(COMBAT_PARAM_DISTANCEEFFECT, CONST_ANI_SMALLHOLY)
+combat:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_OUTBURST_YELLOW)
+combat:setParameter(COMBAT_PARAM_DISTANCEEFFECT, CONST_ANI_HOLY)
 combat:setArea(createCombatArea(AREA_CIRCLE3X3))
 
 function onGetFormulaValues(player, level, maglevel)
@@ -73,7 +73,9 @@ function spell.onCastSpell(creature, var)
 	end
 
 	local execVar = targetCreature and Variant(targetCreature:getId()) or Variant(centerPos)
-	return combat:execute(player, execVar)
+	if not combat:execute(player, execVar) then return false end
+	centerPos:sendMagicEffect(CONST_ME_STARBURST)
+	return true
 end
 
 spell:group("attack")

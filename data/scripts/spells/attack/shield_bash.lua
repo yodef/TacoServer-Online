@@ -14,7 +14,7 @@ end
 
 local combat = Combat()
 combat:setParameter(COMBAT_PARAM_TYPE, COMBAT_PHYSICALDAMAGE)
-combat:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_BLOCKHIT)
+combat:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_BLOW_BLUE)
 combat:setParameter(COMBAT_PARAM_BLOCKARMOR, 1)
 
 function onTargetCreature(creature, target)
@@ -89,7 +89,9 @@ function spell.onCastSpell(creature, var)
 		return false
 	end
 
-	return combat:execute(player, Variant(targetCreature:getId()))
+	if not combat:execute(player, Variant(targetCreature:getId())) then return false end
+	targetCreature:getPosition():sendMagicEffect(CONST_ME_STUN)
+	return true
 end
 
 spell:group("attack")
