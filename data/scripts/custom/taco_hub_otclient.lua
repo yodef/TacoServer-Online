@@ -121,7 +121,7 @@ local function buildSuppliesData(player)
 				local current = player:getItemCount(it.id)
 				local missing = math.max(0, target - current)
 				local iType = ItemType(it.id)
-				local clientId = (iType and iType:getClientId() > 0) and iType:getClientId() or it.id
+				local clientId = (iType and iType.getClientId and iType:getClientId() > 0) and iType:getClientId() or it.id
 				local unitWeight = iType and iType:getWeight(1) or 0
 				if target > 0 then
 					presetCount = presetCount + 1
