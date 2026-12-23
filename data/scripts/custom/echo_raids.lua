@@ -243,6 +243,13 @@ local function spawnEchoWave(player, centerPos, monsterName, forcedWaveType)
 					EchoRaids.fiendishLeaders[mid] = true
 					monster:setSkull(SKULL_BLACK)
 					monster:getPosition():sendMagicEffect(CONST_ME_MORTAREA)
+					monster:getPosition():sendMagicEffect(CONST_ME_PURPLEENERGY)
+					addEvent(function(leaderId)
+						local m = Monster(leaderId)
+						if m and not m:isRemoved() and EchoRaids.fiendishLeaders[leaderId] then
+							m:setSkull(SKULL_BLACK)
+						end
+					end, 250, mid)
 				else
 					monster:getPosition():sendMagicEffect(CONST_ME_FIREAREA)
 				end
