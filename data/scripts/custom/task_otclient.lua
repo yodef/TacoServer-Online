@@ -183,11 +183,52 @@ function TaskSystem.sendOtcState(player, openWindow, statusMessage, statusType)
 	sendExtendedOpcode(player, TaskSystem.OTC_OPCODE, jsonEncode(payload))
 end
 
+local pendingProgressPush = {}
+
 function TaskSystem.pushOtcKillProgress(player)
 	if not TaskSystem.isOtcPlayer(player) then
 		return
 	end
-	TaskSystem.sendOtcState(player, false, "", "info")
+	local pid = player:getId()
+	if pendingProgressPush[pid] then
+		return
+	end
+	pendingProgressPush[pid] = true
+	addEvent(function(playerId)
+		pendingProgressPush[playerId] = nil
+		local p = Player(playerId)
+		if not p or not TaskSystem.isOtcPlayer(p) then
+			return
+		end
+		local active = {}
+		for slotId, slot in ipairs(TaskSystem.Storages.slots) do
+			local taskId = p:getStorageValue(slot.task)
+			if taskId and taskId > 0 and TaskSystem.Tasks[taskId] then
+				local task = TaskSystem.Tasks[taskId]
+				local cur = math.max(0, p:getStorageValue(slot.count))
+				local monsters = {}
+				if task.creatures then
+					for _, c in ipairs(task.creatures) do
+						table.insert(monsters, c)
+					end
+				end
+				table.insert(active, {
+					slot = slotId,
+					taskId = taskId,
+					name = task.name,
+					current = cur,
+					required = task.count,
+					reward = task.rewards and task.rewards.points or 0,
+					completed = cur >= task.count,
+					monsters = monsters,
+				})
+			end
+		end
+		sendExtendedOpcode(p, TaskSystem.OTC_OPCODE, jsonEncode({
+			action = "progress",
+			active = active,
+		}))
+	end, 350, pid)
 end
 
 -- =============================================================================
