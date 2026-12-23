@@ -3826,6 +3826,60 @@ ReturnValue Game::processMoveOrAddItemToLootContainer(const std::shared_ptr<Item
 }
 
 ReturnValue Game::processLootItems(const std::shared_ptr<Player> &player, std::shared_ptr<Container> lootContainer, const std::shared_ptr<Item> &item, bool &fallbackConsumed) {
+	// First, for stackable items, merge into any existing partial stack (< 100) across ALL player backpacks
+	if (item && item->isStackable() && item->getParent()) {
+		constexpr uint16_t maxStack = 100;
+		std::vector<std::shared_ptr<Item>> partialStacks;
+		auto collectPartialStacks = [&](const std::shared_ptr<Container> &root) {
+			if (!root) {
+				return;
+			}
+			for (ContainerIterator it = root->iterator(); it.hasNext(); it.advance()) {
+				const auto &cur = *it;
+				if (cur && cur != item && cur->getID() == item->getID() && cur->getItemCount() < maxStack) {
+					if (std::ranges::find(partialStacks, cur) == partialStacks.end()) {
+						partialStacks.push_back(cur);
+					}
+				}
+			}
+		};
+
+		// Prioritize lootContainer first, then all backpacks starting from CONST_SLOT_BACKPACK
+		collectPartialStacks(lootContainer);
+		if (const auto &bpItem = player->getInventoryItem(CONST_SLOT_BACKPACK)) {
+			collectPartialStacks(bpItem->getContainer());
+		}
+
+		for (const auto &existing : partialStacks) {
+			if (!item->getParent() || item->getItemCount() == 0) {
+				return RETURNVALUE_NOERROR;
+			}
+			auto existingParent = existing->getParent();
+			auto existingContainer = existingParent ? existingParent->getContainer() : nullptr;
+			if (!existingContainer || existing->getItemCount() >= maxStack) {
+				continue;
+			}
+			const int32_t existingIndex = existingContainer->getThingIndex(existing);
+			if (existingIndex < 0) {
+				continue;
+			}
+			const uint16_t space = static_cast<uint16_t>(maxStack - existing->getItemCount());
+			const uint16_t curCount = item->getItemCount();
+			const uint16_t toMove = std::min<uint16_t>(space, curCount);
+			if (toMove == 0) {
+				continue;
+			}
+			std::shared_ptr<Item> moveItem = nullptr;
+			ReturnValue stackRet = internalMoveItem(item->getParent(), existingContainer, existingIndex, item, toMove, &moveItem, 0, player, nullptr, false);
+			if (stackRet == RETURNVALUE_NOTENOUGHCAPACITY) {
+				return stackRet;
+			}
+			if (stackRet == RETURNVALUE_NOERROR && toMove == curCount) {
+				return RETURNVALUE_NOERROR;
+			}
+		}
+	}
+
 	std::shared_ptr<Container> lastSubContainer = nullptr;
 	uint32_t remainderCount = item->getItemCount();
 	ContainerIterator containerIterator = lootContainer->iterator();
