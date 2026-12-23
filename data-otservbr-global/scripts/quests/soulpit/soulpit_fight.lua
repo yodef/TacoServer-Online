@@ -26,11 +26,18 @@ function soulPitAction.onUse(player, item, fromPosition, target, toPosition, isH
 		return true
 	end
 
-	if target and target:getId() == SoulPit.obeliskActive then
+	local obeliskTile = Tile(SoulPit.obeliskPosition)
+	local isTargetObeliskPos = toPosition and (toPosition == SoulPit.obeliskPosition or toPosition == Position(SoulPit.obeliskPosition.x, SoulPit.obeliskPosition.y - 1, SoulPit.obeliskPosition.z))
+	local isActiveObelisk = (target and target.getId and target:getId() == SoulPit.obeliskActive)
+		or (isTargetObeliskPos and obeliskTile and obeliskTile:getItemById(SoulPit.obeliskActive) ~= nil)
+	local isInactiveObelisk = (target and target.getId and target:getId() == SoulPit.obeliskInactive)
+		or (isTargetObeliskPos and obeliskTile and obeliskTile:getItemById(SoulPit.obeliskInactive) ~= nil)
+
+	if isActiveObelisk then
 		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Someone is fighting in the soulpit!")
 		return true
 	end
-	if not target or target:getId() ~= SoulPit.obeliskInactive then
+	if not isInactiveObelisk then
 		return false
 	end
 
@@ -162,6 +169,7 @@ for _, itemType in pairs(SoulPit.soulCores) do
 		soulPitAction:id(itemType:getId())
 	end
 end
+soulPitAction:allowFarUse(true)
 soulPitAction:register()
 
 
