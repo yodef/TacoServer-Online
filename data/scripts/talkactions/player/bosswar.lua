@@ -1,53 +1,74 @@
 local bWPts = TalkAction("!bosswar")
 
+local DIFF_BY_NAME = {
+	easy = { id = 0, label = "EASY" },
+	medium = { id = 1, label = "MEDIUM" },
+	hard = { id = 2, label = "HARD" },
+	inferno = { id = 3, label = "INFERNO" },
+	nightmare = { id = 4, label = "NIGHTMARE" },
+	deathmatch = { id = 5, label = "DEATHMATCH" },
+}
+
 function bWPts.onSay(player, words, param)
-local bossWarPts = player:getStorageValue(15052)
-	--SET DIFFICULTY LEVEL
-	if param == "easy" then
-	player:say("Boss War Arena difficulty level set to: EASY", TALKTYPE_MONSTER_SAY)
-	player:setStorageValue(15054, 0)
-	elseif param == "medium" then
-	player:say("Boss War Arena difficulty level set to: MEDIUM", TALKTYPE_MONSTER_SAY)
-	player:setStorageValue(15054, 1)	
-	elseif param == "hard" then
-	player:say("Boss War Arena difficulty level set to: HARD", TALKTYPE_MONSTER_SAY)	
-	player:setStorageValue(15054, 2)	
-	elseif param == "inferno" then
-	player:say("Boss War Arena difficulty level set to: INFERNO", TALKTYPE_MONSTER_SAY)
-	player:setStorageValue(15054, 3)	
-	elseif param == "nightmare" then
-	player:say("Boss War Arena difficulty level set to: NIGHTMARE", TALKTYPE_MONSTER_SAY)
-	player:setStorageValue(15054, 4)
-	elseif param == "deathmatch" then
-	player:say("Boss War Arena mode set to: DEATHMATCH", TALKTYPE_MONSTER_SAY)
-	player:setStorageValue(15054, 5)
-	--CHECK POINTS
-	elseif param == "points" then		
-		if bossWarPts >= 300 then
-			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("You have ".. bossWarPts .." Boss War points. You can now receive surprise cubes from the chest!"))
+	param = (param or ""):lower():match("^%s*(.-)%s*$")
+	local bossWarPts = player:getStorageValue(15052)
+	if not bossWarPts or bossWarPts < 0 then
+		bossWarPts = 0
+	end
+
+	-- No parameter: open the Boss War UI in OTClient Redemption
+	if param == "" then
+		if BossWarOtc and BossWarOtc.sendState then
+			BossWarOtc.sendState(player, true, "", "info")
+			return true
+		end
+	end
+
+	-- SET DIFFICULTY LEVEL
+	local chosen = DIFF_BY_NAME[param]
+	if chosen then
+		if chosen.id == 5 then
+			player:say("Boss War Arena mode set to: " .. chosen.label, TALKTYPE_MONSTER_SAY)
+		else
+			player:say("Boss War Arena difficulty level set to: " .. chosen.label, TALKTYPE_MONSTER_SAY)
+		end
+		player:setStorageValue(15054, chosen.id)
+		if BossWarOtc and BossWarOtc.sendState then
+			BossWarOtc.sendState(player, false, "Difficulty set to " .. chosen.label .. ".", "success")
+		end
+	elseif param == "points" then
+		if bossWarPts >= 3000 then
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("You have %d Boss War points! You can now claim the MAXIMUM REWARD (15 Surprise Cubes, 30 Surprise Boxes + Bonus EXP) at the Boss War Chest!", bossWarPts))
+		elseif bossWarPts >= 300 then
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("You have %d Boss War points. You can now receive Surprise Cubes from the chest! (3,000 pts for Max Reward)", bossWarPts))
 		elseif bossWarPts >= 1 then
-			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("You have ".. bossWarPts .." Boss War points."))	
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("You have %d Boss War points. (300+ pts for Surprise Cubes, 3,000 pts for Max Reward)", bossWarPts))
 		else
 			player:getPosition():sendMagicEffect(CONST_ME_POFF)
-			player:sendCancelMessage(string.format("You do not have Boss War points. Go to the Arena and fight some Bosses to earn points. You can change the arena difficulty, check command '!bosswar'."))
+			player:sendCancelMessage("You do not have Boss War points. Go to the Arena and fight some Bosses to earn points. Use '!bosswar' to open the Boss War panel.")
 		end
 	elseif param == "levels" then
-	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("EASY: Fight 4 minor bosses, each one will spawn every 2 minutes. Cost: 5 platinum tokens.\n"..
-	"MEDIUM: Fight 3 minor bosses, each one will spawn every 2 minutes and at minute 5 a major boss will spawn. Cost: 10 platinum tokens.\n"..
-	"HARD:Fight 2 waves, the first with 2 minor bosses and after 3 minutes, the second with 2 minor and 1 major bosses. Cost: 20 platinum tokens.\n"..
-	"INFERNO: Fight 3 minor and 2 major bosses at once. Cost: 25 platinum tokens.\n".. 
-	"NIGHTMARE: Fight 4 minor and 3 major bosses at once. Cost: 30 platinum tokens.\n"..
-	"DEATHMATCH Mode: Fight minor bosses every 2 minutes and only 1 major boss at minute 5. Cost: 20 platinum tokens."
-	))
+		player:sendTextMessage(MESSAGE_EVENT_ADVANCE,
+			"EASY: 4 minor bosses (1 every 2 min). Cost: 1x Platinum Token.\n" ..
+			"MEDIUM: 3 minor bosses (every 2 min) + 1 major boss (min 5). Cost: 1x Bronze Epic Key.\n" ..
+			"HARD: Wave 1: 2 minor; Wave 2 (3 min): 2 minor + 1 major. Cost: 1x Silver Epic Key.\n" ..
+			"INFERNO: 3 minor + 2 major bosses at once. Cost: 1x Golden Epic Key.\n" ..
+			"NIGHTMARE: 4 minor + 3 major bosses at once. Cost: 1x Platinum Epic Key.\n" ..
+			"DEATHMATCH: 8 minor bosses in waves + 1 major boss (min 5). Cost: 5x Platinum Tokens."
+		)
 	else
-	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format(
-		"How to use BOSS WAR COMMAND?\n"..
-		"- Check your Boss War points: '!bosswar points'.\n"..
-		"- Check available difficulty levels: '!bosswar levels'.\n"..
-		"- Change difficulty level: Easy is set by default. Examples: '!bosswar medium', '!bosswar hard', etc..." 		
-		))
+		if BossWarOtc and BossWarOtc.sendState then
+			BossWarOtc.sendState(player, true, "", "info")
+		else
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE,
+				"How to use BOSS WAR COMMAND?\n" ..
+				"- Open Boss War Panel: '!bosswar'\n" ..
+				"- Check your Boss War points: '!bosswar points'\n" ..
+				"- Check available difficulty levels: '!bosswar levels'\n" ..
+				"- Change difficulty: '!bosswar easy|medium|hard|inferno|nightmare|deathmatch'"
+			)
+		end
 	end
-	
 
 	return true
 end
