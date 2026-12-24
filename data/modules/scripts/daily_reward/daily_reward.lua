@@ -333,7 +333,8 @@ DailyReward.init = function(playerId)
 	end
 
 	-- TacoServer: Keep streak at least 7 days (all PZ resting area bonuses always active) and never reset on missed days
-	if player:getStreakLevel() < 7 then
+	local rawStreak = player:kv():scoped("daily-reward"):get("streak") or 0
+	if rawStreak < 7 then
 		player:setStreakLevel(7)
 	end
 
