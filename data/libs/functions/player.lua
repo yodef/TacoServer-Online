@@ -652,11 +652,11 @@ function Player.setDayStreak(self, value)
 end
 
 function Player.getStreakLevel(self)
-	return self:kv():scoped("daily-reward"):get("streak") or 0
+	return math.max(self:kv():scoped("daily-reward"):get("streak") or 0, 7)
 end
 
 function Player.setStreakLevel(self, value)
-	self:kv():scoped("daily-reward"):set("streak", value)
+	self:kv():scoped("daily-reward"):set("streak", math.max(tonumber(value) or 7, 7))
 end
 
 function Player.getDailyRewardClaimedServerSave(self)

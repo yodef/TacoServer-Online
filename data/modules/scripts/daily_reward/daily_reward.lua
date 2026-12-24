@@ -332,19 +332,13 @@ DailyReward.init = function(playerId)
 		DailyReward.settleMissedDays(player, lastServerSave)
 	end
 
+	-- TacoServer: Keep streak at least 7 days (all PZ resting area bonuses always active) and never reset on missed days
+	if player:getStreakLevel() < 7 then
+		player:setStreakLevel(7)
+	end
+
 	local missedDays = DailyReward.getMissedDays(player, lastServerSave)
-	if missedDays > 0 and player:getStorageValue(DailyReward.storages.notifyReset) ~= lastServerSave then
-		player:setStorageValue(DailyReward.storages.notifyReset, lastServerSave)
-		if player:getJokerTokens() >= missedDays then
-			player:setJokerTokens(player:getJokerTokens() - missedDays)
-			player:sendTextMessage(MESSAGE_LOGIN, "You lost " .. missedDays .. " joker tokens to prevent losing your streak.")
-		else
-			player:setStreakLevel(0)
-			if player:getLastLoginSaved() > 0 then -- message wont appear at first character login
-				player:setJokerTokens(0)
-				player:sendTextMessage(MESSAGE_LOGIN, "You just lost your daily reward streak.")
-			end
-		end
+	if missedDays > 0 then
 		DailyReward.settleMissedDays(player, lastServerSave)
 	end
 
