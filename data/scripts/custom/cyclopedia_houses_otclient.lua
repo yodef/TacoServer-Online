@@ -61,6 +61,7 @@ local function handleHouseRequest(player, townFilter)
 			local hName = house:getName() or ("House #" .. tostring(house:getId()))
 			local isGh = hName:lower():find("guildhall", 1, true) ~= nil
 			local rented = (ownerGuid > 0)
+			local exitPos = house:getExitPosition()
 			table.insert(out, {
 				id = house:getId(),
 				name = hName,
@@ -74,6 +75,9 @@ local function handleHouseRequest(player, townFilter)
 				owner = rented and resolveOwnerName(ownerGuid) or "",
 				isYourOwner = (ownerGuid == playerGuid and playerGuid > 0),
 				town = townName,
+				x = exitPos and exitPos.x or 0,
+				y = exitPos and exitPos.y or 0,
+				z = exitPos and exitPos.z or 7,
 			})
 		end
 	end
@@ -84,13 +88,14 @@ local function handleHouseRequest(player, townFilter)
 	for i = 1, #out do
 		local h = out[i]
 		parts[i] = string.format(
-			'{"id":%d,"name":"%s","rent":%d,"price":%d,"beds":%d,"sqm":%d,"gh":%s,"rented":%s,"state":%d,"owner":"%s","isYourOwner":%s,"town":"%s"}',
+			'{"id":%d,"name":"%s","rent":%d,"price":%d,"beds":%d,"sqm":%d,"gh":%s,"rented":%s,"state":%d,"owner":"%s","isYourOwner":%s,"town":"%s","x":%d,"y":%d,"z":%d}',
 			h.id, jsonEscape(h.name), h.rent, h.price, h.beds, h.sqm,
 			h.gh and "true" or "false",
 			h.rented and "true" or "false",
 			h.state, jsonEscape(h.owner),
 			h.isYourOwner and "true" or "false",
-			jsonEscape(h.town)
+			jsonEscape(h.town),
+			h.x, h.y, h.z
 		)
 	end
 	local payload = '{"action":"list","town":"' .. jsonEscape(townFilter or "") .. '","houses":[' .. table.concat(parts, ",") .. ']}'
