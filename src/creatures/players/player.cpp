@@ -11739,7 +11739,7 @@ void Player::forgeResourceConversion(ForgeAction_t actionType) {
 			return;
 		}
 		history.cost = cost;
-		history.gained = 3;
+		history.gained = itemCount;
 		setForgeDusts(dusts - cost);
 	} else if (actionType == ForgeAction_t::SLIVERSTOCORES) {
 		const auto &[sliverCount, coreCount] = getForgeSliversAndCores();
@@ -11770,14 +11770,16 @@ void Player::forgeResourceConversion(ForgeAction_t actionType) {
 		history.cost = cost;
 		history.gained = 1;
 	} else {
-		auto dustLevel = getForgeDustLevel();
-		if (dustLevel >= g_configManager().getNumber(FORGE_MAX_DUST)) {
+		const uint64_t dustLevel = getForgeDustLevel();
+		const uint64_t maxDust = static_cast<uint64_t>(g_configManager().getNumber(FORGE_MAX_DUST));
+		if (dustLevel >= maxDust) {
 			g_logger().error("[{}] Maximum level reached", __FUNCTION__);
 			sendForgeError(RETURNVALUE_CONTACTADMINISTRATOR);
 			return;
 		}
 
-		const auto upgradeCost = dustLevel - 75;
+		const uint64_t upgradesBought = dustLevel > 100 ? (dustLevel - 100) / 20 : 0;
+		const uint64_t upgradeCost = 25 + upgradesBought;
 		if (const auto dusts = getForgeDusts();
 		    upgradeCost > dusts) {
 			g_logger().error("[{}] Not enough dust", __FUNCTION__);
@@ -11785,10 +11787,11 @@ void Player::forgeResourceConversion(ForgeAction_t actionType) {
 			return;
 		}
 
+		const uint64_t dustGain = std::min<uint64_t>(20, maxDust - dustLevel);
 		history.cost = upgradeCost;
-		history.gained = dustLevel;
+		history.gained = dustLevel + dustGain;
 		removeForgeDusts(upgradeCost);
-		addForgeDustLevel(1);
+		addForgeDustLevel(dustGain);
 	}
 
 	history.createdAt = getTimeMsNow();
@@ -12016,7 +12019,7 @@ void Player::registerForgeHistoryDescription(ForgeHistory history) {
 		detailsResponse << fmt::format("Converted {:d} slivers to {:d} exalted core.", history.cost, history.gained);
 	} else if (history.actionType == ForgeAction_t::INCREASELIMIT) {
 		history.actionType = ForgeAction_t::DUSTTOSLIVERS;
-		detailsResponse << fmt::format("Spent {:d} dust to increase the dust limit to {:d}.", history.cost, history.gained + 1);
+		detailsResponse << fmt::format("Spent {:d} dust to increase the dust limit to {:d}.", history.cost, history.gained);
 	} else {
 		detailsResponse << "(unknown)";
 	}
