@@ -141,7 +141,7 @@ TaskSystem.Tasks = {
 		categoryId = 1,
 		level = 35,
 		count = 350,
-		creatures = { "cyclops smith", "cyclops drone", "cyclops" },
+		creatures = { "cyclops smith", "cyclops drone" },
 		rewards = { points = 170 },
 	},
 	[202] = {
@@ -249,7 +249,7 @@ TaskSystem.Tasks = {
 		categoryId = 2,
 		level = 80,
 		count = 400,
-		creatures = { "dragon", "dragon hatchling" },
+		creatures = { "dragon" },
 		rewards = { points = 300 },
 	},
 	[302] = {
@@ -348,20 +348,12 @@ TaskSystem.Tasks = {
 		creatures = { "brimstone bug" },
 		rewards = { points = 290 },
 	},
-	[314] = {
-		name = "Werewolves",
-		categoryId = 2,
-		level = 80,
-		count = 360,
-		creatures = { "werewolf" },
-		rewards = { points = 320 },
-	},
 	[401] = {
 		name = "Dragon Lords",
 		categoryId = 2,
 		level = 100,
 		count = 500,
-		creatures = { "dragon lord", "dragon lord hatchling" },
+		creatures = { "dragon lord" },
 		rewards = { points = 550 },
 	},
 	[402] = {
@@ -425,7 +417,7 @@ TaskSystem.Tasks = {
 		categoryId = 2,
 		level = 100,
 		count = 600,
-		creatures = { "hero", "vile grandmaster", "renegade knight", "blood priest" },
+		creatures = { "hero", "vile grandmaster", "renegade knight" },
 		rewards = { points = 550 },
 	},
 	[419] = {
@@ -497,11 +489,11 @@ TaskSystem.Tasks = {
 		rewards = { points = 1500 },
 	},
 	[511] = {
-		name = "Deeper Banuta",
+		name = "Eternal Guardians (Banuta)",
 		categoryId = 3,
 		level = 160,
 		count = 800,
-		creatures = { "medusa", "serpent spawn", "hydra", "eternal guardian" },
+		creatures = { "eternal guardian" },
 		rewards = { points = 1500 },
 	},
 	[503] = {
@@ -512,14 +504,6 @@ TaskSystem.Tasks = {
 		creatures = { "draken abomination", "draken elite" },
 		rewards = { points = 1600 },
 	},
-	[504] = {
-		name = "Spectres (Cathedral / Courts)",
-		categoryId = 3,
-		level = 180,
-		count = 800,
-		creatures = { "gazer spectre", "burster spectre", "ripper spectre" },
-		rewards = { points = 1800 },
-	},
 	[505] = {
 		name = "Asuras (Palace)",
 		categoryId = 3,
@@ -527,14 +511,6 @@ TaskSystem.Tasks = {
 		count = 800,
 		creatures = { "dawnfire asura", "midnight asura", "frost flower asura" },
 		rewards = { points = 1900 },
-	},
-	[509] = {
-		name = "Draken Walls",
-		categoryId = 3,
-		level = 180,
-		count = 800,
-		creatures = { "draken warmaster", "draken spellweaver", "draken abomination", "draken elite" },
-		rewards = { points = 1700 },
 	},
 	[510] = {
 		name = "Oramond Plains",
@@ -573,7 +549,7 @@ TaskSystem.Tasks = {
 		categoryId = 3,
 		level = 200,
 		count = 800,
-		creatures = { "frazzlemaw", "silencer", "guzzlemaw", "choking fear", "retching horror" },
+		creatures = { "frazzlemaw", "guzzlemaw" },
 		rewards = { points = 2100 },
 	},
 	[507] = {
@@ -581,7 +557,7 @@ TaskSystem.Tasks = {
 		categoryId = 3,
 		level = 200,
 		count = 800,
-		creatures = { "demon", "hellhound", "dark torturer", "juggernaut", "demon outcast" },
+		creatures = { "demon", "hellhound" },
 		rewards = { points = 2000 },
 	},
 	[508] = {
@@ -613,7 +589,7 @@ TaskSystem.Tasks = {
 		categoryId = 3,
 		level = 220,
 		count = 800,
-		creatures = { "dark torturer", "demon outcast", "hellhound", "blightwalker", "defiler" },
+		creatures = { "dark torturer", "blightwalker", "defiler" },
 		rewards = { points = 2200 },
 	},
 	[514] = {
@@ -637,7 +613,7 @@ TaskSystem.Tasks = {
 		categoryId = 3,
 		level = 230,
 		count = 800,
-		creatures = { "dark torturer", "demon outcast", "hellhound", "destroyer", "juggernaut", "grim reaper", "plaguesmith" },
+		creatures = { "destroyer", "juggernaut", "plaguesmith" },
 		rewards = { points = 2300 },
 	},
 	[602] = {
@@ -721,7 +697,7 @@ TaskSystem.Tasks = {
 		categoryId = 4,
 		level = 300,
 		count = 1000,
-		creatures = { "demon outcast", "juggernaut", "plaguesmith", "dark torturer", "betrayed wraith", "hellhound" },
+		creatures = { "demon outcast", "betrayed wraith" },
 		rewards = { points = 3200 },
 	},
 	[606] = {
@@ -757,11 +733,11 @@ TaskSystem.Tasks = {
 		rewards = { points = 3800 },
 	},
 	[417] = {
-		name = "Soul War - Rotten Wasteland & Ebb",
+		name = "Soul War - Rotten Wasteland",
 		categoryId = 4,
 		level = 400,
 		count = 1000,
-		creatures = { "rotten golem", "turbulent elemental", "distorted phantom", "capricious phantom", "hateful soul", "branchy crawler" },
+		creatures = { "rotten golem", "branchy crawler" },
 		rewards = { points = 4200 },
 	},
 	[418] = {
@@ -769,15 +745,15 @@ TaskSystem.Tasks = {
 		categoryId = 4,
 		level = 400,
 		count = 1000,
-		creatures = { "magma crawler", "lava creature", "magma crystal", "magma bubble" },
+		creatures = { "magma crawler", "lava creature" },
 		rewards = { points = 4400 },
 	},
 	[612] = {
-		name = "Soul War (Crater & Infernos)",
+		name = "Soul War - Claustrophobic Inferno",
 		categoryId = 4,
 		level = 400,
 		count = 1000,
-		creatures = { "infernal demon", "infernal phantom", "brachiodemon", "bony sea devil", "cloak of terror" },
+		creatures = { "infernal demon", "infernal phantom", "brachiodemon" },
 		rewards = { points = 4200 },
 	},
 
@@ -821,15 +797,23 @@ TaskSystem.Tasks = {
 		categoryId = 5,
 		level = 500,
 		count = 1000,
-		creatures = { "magma crawler", "lava creature", "magma crystal", "magma bubble", "unchained fire" },
+		creatures = { "magma crystal", "magma bubble", "unchained fire" },
 		rewards = { points = 6000 },
 	},
 	[706] = {
-		name = "Soul War - Master Abyssal Horrors",
+		name = "Soul War - Ebb and Flow",
 		categoryId = 5,
 		level = 500,
 		count = 1000,
-		creatures = { "infernal demon", "infernal phantom", "brachiodemon", "bony sea devil", "cloak of terror", "rotten golem", "turbulent elemental", "distorted phantom", "hateful soul" },
+		creatures = { "bony sea devil", "turbulent elemental", "capricious phantom" },
+		rewards = { points = 6000 },
+	},
+	[707] = {
+		name = "Soul War - Crater & Nightmare",
+		categoryId = 5,
+		level = 500,
+		count = 1000,
+		creatures = { "cloak of terror", "distorted phantom", "hateful soul" },
 		rewards = { points = 6000 },
 	},
 }
