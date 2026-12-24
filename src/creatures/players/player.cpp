@@ -5993,7 +5993,15 @@ std::map<uint16_t, uint16_t> &Player::getAllSaleItemIdAndCount(std::map<uint16_t
 			}
 		}
 
-		countMap[item->getID()] += item->getItemCount();
+		const uint32_t total = static_cast<uint32_t>(countMap[item->getID()]) + item->getItemCount();
+		countMap[item->getID()] = static_cast<uint16_t>(std::min<uint32_t>(total, std::numeric_limits<uint16_t>::max()));
+	}
+
+	for (const auto &[stashItemId, stashCount] : getStashItems()) {
+		if (stashCount > 0) {
+			const uint32_t total = static_cast<uint32_t>(countMap[stashItemId]) + stashCount;
+			countMap[stashItemId] = static_cast<uint16_t>(std::min<uint32_t>(total, std::numeric_limits<uint16_t>::max()));
+		}
 	}
 
 	return countMap;

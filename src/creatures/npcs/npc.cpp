@@ -203,6 +203,15 @@ namespace {
 			found += count;
 		}
 
+		if (remaining > 0) {
+			const uint32_t stashCount = player->getStashItemCount(itemId);
+			if (stashCount > 0) {
+				const uint32_t fromStash = std::min<uint32_t>(remaining, stashCount);
+				found += fromStash;
+				remaining -= fromStash;
+			}
+		}
+
 		return found;
 	}
 
@@ -260,6 +269,18 @@ namespace {
 
 			toRemove -= removeCount;
 			removed += removeCount;
+		}
+
+		if (toRemove > 0) {
+			const uint32_t stashCount = player->getStashItemCount(itemId);
+			if (stashCount > 0) {
+				const uint32_t fromStash = std::min<uint32_t>(toRemove, stashCount);
+				if (player->withdrawItem(itemId, fromStash)) {
+					toRemove -= fromStash;
+					removed += fromStash;
+					player->updateSaleShopList();
+				}
+			}
 		}
 
 		return removed;
