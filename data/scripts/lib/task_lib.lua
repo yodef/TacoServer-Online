@@ -428,6 +428,14 @@ TaskSystem.Tasks = {
 		creatures = { "hero", "vile grandmaster", "renegade knight", "blood priest" },
 		rewards = { points = 550 },
 	},
+	[419] = {
+		name = "Mini Roshamuul (Feyrist)",
+		categoryId = 2,
+		level = 120,
+		count = 600,
+		creatures = { "weakened frazzlemaw", "enfeebled silencer" },
+		rewards = { points = 650 },
+	},
 
 	-- =========================================================================
 	-- TIER 3: EXPERT (Level 150+)

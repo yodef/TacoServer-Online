@@ -36,34 +36,84 @@ local function isOtcClient(player)
 	return client and client.os and client.os >= CLIENTOS_OTCLIENT_LINUX
 end
 
+local function loadAuctionInfoMap()
+	local map = {}
+	local res = db.storeQuery("SELECT `id`, `bidder`, `bidder_name`, `highest_bid`, `internal_bid`, `bid_end_date`, `state` FROM `houses` WHERE `bidder` > 0 OR `state` != 0")
+	if not res then
+		return map
+	end
+	repeat
+		local hid = Result.getNumber(res, "id")
+		map[hid] = {
+			bidder = Result.getNumber(res, "bidder") or 0,
+			bidderName = Result.getString(res, "bidder_name") or "",
+			highestBid = Result.getNumber(res, "highest_bid") or 0,
+			internalBid = Result.getNumber(res, "internal_bid") or 0,
+			bidEndDate = Result.getNumber(res, "bid_end_date") or 0,
+			state = Result.getNumber(res, "state") or 0,
+		}
+	until not Result.next(res)
+	Result.free(res)
+	return map
+end
+
 local function handleHouseRequest(player, townFilter)
 	if not isOtcClient(player) then
 		return
 	end
 	local playerGuid = player:getGuid()
+	local playerLevel = player:getLevel()
+	local minBuyLevel = configManager.getNumber(configKeys.HOUSE_BUY_LEVEL) or 100
 	local filterLower = (townFilter or ""):lower()
 	local ownOnly = (filterLower == "" or filterLower == "own houses")
+
+	local auctionMap = loadAuctionInfoMap()
+	local playerBiddingHouseId = 0
+	for hid, a in pairs(auctionMap) do
+		if a.bidder == playerGuid and playerGuid > 0 and a.state == 0 then
+			playerBiddingHouseId = hid
+			break
+		end
+	end
 
 	local houses = Game.getHouses() or {}
 	local out = {}
 	for _, house in ipairs(houses) do
+		local hid = house:getId()
 		local ownerGuid = house:getOwnerGuid() or 0
+		local auc = auctionMap[hid]
 		local town = house:getTown()
 		local townName = town and town:getName() or ""
+		local isBidder = (auc and auc.bidder == playerGuid and playerGuid > 0) or false
 		local match = false
 		if ownOnly then
-			match = (ownerGuid == playerGuid and playerGuid > 0)
+			match = (ownerGuid == playerGuid and playerGuid > 0) or isBidder
 		else
 			match = (townName:lower() == filterLower)
 		end
 
 		if match then
-			local hName = house:getName() or ("House #" .. tostring(house:getId()))
+			local hName = house:getName() or ("House #" .. tostring(hid))
 			local isGh = hName:lower():find("guildhall", 1, true) ~= nil
 			local rented = (ownerGuid > 0)
 			local exitPos = house:getExitPosition()
+			local hasBid = (not rented) and auc ~= nil and (auc.bidder > 0) and (auc.bidEndDate > 0)
+			local bidName = hasBid and (auc.bidderName ~= "" and auc.bidderName or resolveOwnerName(auc.bidder)) or ""
+			local highestBid = hasBid and auc.highestBid or 0
+			local bidEnd = hasBid and auc.bidEndDate or 0
+			local bidHolderLimit = (hasBid and isBidder) and auc.internalBid or 0
+
+			local canBid = 0
+			if rented then
+				canBid = 1
+			elseif playerLevel < minBuyLevel then
+				canBid = 1
+			elseif playerBiddingHouseId > 0 and playerBiddingHouseId ~= hid then
+				canBid = 11
+			end
+
 			table.insert(out, {
-				id = house:getId(),
+				id = hid,
 				name = hName,
 				rent = house:getRent() or 0,
 				price = house:getPrice() or 0,
@@ -78,6 +128,13 @@ local function handleHouseRequest(player, townFilter)
 				x = exitPos and exitPos.x or 0,
 				y = exitPos and exitPos.y or 0,
 				z = exitPos and exitPos.z or 7,
+				canBid = canBid,
+				hasBid = hasBid,
+				isYourBid = isBidder and hasBid,
+				bidName = bidName,
+				highestBid = highestBid,
+				bidEnd = bidEnd,
+				bidHolderLimit = bidHolderLimit,
 			})
 		end
 	end
@@ -88,14 +145,19 @@ local function handleHouseRequest(player, townFilter)
 	for i = 1, #out do
 		local h = out[i]
 		parts[i] = string.format(
-			'{"id":%d,"name":"%s","rent":%d,"price":%d,"beds":%d,"sqm":%d,"gh":%s,"rented":%s,"state":%d,"owner":"%s","isYourOwner":%s,"town":"%s","x":%d,"y":%d,"z":%d}',
+			'{"id":%d,"name":"%s","rent":%d,"price":%d,"beds":%d,"sqm":%d,"gh":%s,"rented":%s,"state":%d,"owner":"%s","isYourOwner":%s,"town":"%s","x":%d,"y":%d,"z":%d,"canBid":%d,"hasBid":%s,"isYourBid":%s,"bidName":"%s","highestBid":%d,"bidEnd":%d,"bidHolderLimit":%d}',
 			h.id, jsonEscape(h.name), h.rent, h.price, h.beds, h.sqm,
 			h.gh and "true" or "false",
 			h.rented and "true" or "false",
 			h.state, jsonEscape(h.owner),
 			h.isYourOwner and "true" or "false",
 			jsonEscape(h.town),
-			h.x, h.y, h.z
+			h.x, h.y, h.z,
+			h.canBid,
+			h.hasBid and "true" or "false",
+			h.isYourBid and "true" or "false",
+			jsonEscape(h.bidName),
+			h.highestBid, h.bidEnd, h.bidHolderLimit
 		)
 	end
 	local payload = '{"action":"list","town":"' .. jsonEscape(townFilter or "") .. '","houses":[' .. table.concat(parts, ",") .. ']}'
