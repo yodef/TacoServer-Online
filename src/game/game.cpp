@@ -6548,6 +6548,39 @@ void Game::playerQuickLoot(uint32_t playerId, const Position &pos, uint16_t item
 		return;
 	}
 
+	if (item->getID() == ITEM_REWARD_CHEST) {
+		const auto &playerRewardChest = player->getRewardChest();
+		if (!playerRewardChest || playerRewardChest->empty()) {
+			player->sendCancelMessage(RETURNVALUE_NOTPOSSIBLE);
+			return;
+		}
+
+		std::vector<std::shared_ptr<Container>> rewardBags;
+		for (const auto &bagItem : playerRewardChest->getItemList()) {
+			if (bagItem && bagItem->getID() == ITEM_REWARD_CONTAINER && bagItem->getContainer()) {
+				rewardBags.push_back(bagItem->getContainer());
+			}
+		}
+
+		if (rewardBags.empty()) {
+			playerQuickLootCorpse(player, playerRewardChest, pos);
+		} else {
+			for (const auto &bag : rewardBags) {
+				playerQuickLootCorpse(player, bag, pos);
+			}
+		}
+		playerRewardChest->sendUpdateToClient(player);
+		return;
+	}
+
+	if (item->getID() == ITEM_REWARD_CONTAINER && item->getContainer()) {
+		playerQuickLootCorpse(player, item->getContainer(), pos);
+		if (const auto &parentContainer = item->getParent() ? item->getParent()->getContainer() : nullptr; parentContainer) {
+			parentContainer->sendUpdateToClient(player);
+		}
+		return;
+	}
+
 	std::shared_ptr<Container> corpse = nullptr;
 	if (pos.x == 0xffff) {
 		corpse = item->getParent()->getContainer();
