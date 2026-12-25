@@ -103,24 +103,12 @@ function gems.onUse(player, item, fromPosition, target, toPosition, isHotkey)
 		return true
 	end
 
-	-- Gems teleport to feyrist
-	local ThreatenedDreams = Storage.Quest.U11_40.ThreatenedDreams
-	for index, value in pairs(shrine) do
+	-- Gems teleport to feyrist (no gem consumption or quest storage required)
+	for _, value in pairs(shrine) do
 		if target.actionid == value.targetAction then
-			if player:getStorageValue(ThreatenedDreams.Mission01[1]) == 16 then
-				if item.itemid == index then
-					player:teleportTo(value.destination)
-					player:getPosition():sendMagicEffect(value.effect)
-					item:remove(1)
-					return true
-				else
-					player:sendCancelMessage(RETURNVALUE_NOTPOSSIBLE)
-					return true
-				end
-			else
-				player:say("When the time comes, '" .. item:getName() .. "' will be accepted at this shrine.")
-				return true
-			end
+			player:teleportTo(value.destination)
+			player:getPosition():sendMagicEffect(value.effect)
+			return true
 		end
 	end
 
