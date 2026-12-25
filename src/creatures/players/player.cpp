@@ -1619,7 +1619,6 @@ std::shared_ptr<Container> Player::refreshManagedContainer(ObjectCategory_t cate
 	}
 
 	if (container) {
-		previousContainer = container;
 		if (m_managedContainers.contains(category)) {
 			if (isLootContainer) {
 				m_managedContainers[category].first = container;

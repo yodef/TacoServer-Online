@@ -498,6 +498,7 @@ private:
 
 	// quickloot
 	void sendLootContainers();
+	void sendManagedContainerPositions(bool force = false);
 	void sendLootStats(const std::shared_ptr<Item> &item, uint8_t count);
 
 	// inventory
@@ -650,6 +651,7 @@ private:
 	// ProtocolGame instances are per-connection and handled on the connection thread,
 	// so the fine-grained throttle here does not require cross-thread synchronization.
 	uint64_t m_nextPartyAnalyzerUpdate = 0;
+	std::string m_lastManagedContainerPayload;
 
 	void sendOpenStash();
 	void parseStashWithdraw(NetworkMessage &msg);

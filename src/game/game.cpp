@@ -3826,28 +3826,35 @@ ReturnValue Game::processMoveOrAddItemToLootContainer(const std::shared_ptr<Item
 }
 
 ReturnValue Game::processLootItems(const std::shared_ptr<Player> &player, std::shared_ptr<Container> lootContainer, const std::shared_ptr<Item> &item, bool &fallbackConsumed) {
-	// First, for stackable items, merge into any existing partial stack (< 100) across ALL player backpacks
-	if (item && item->isStackable() && item->getParent()) {
+	if (!player || !lootContainer || !item) {
+		return RETURNVALUE_NOTPOSSIBLE;
+	}
+
+	auto mergePartialStacksInside = [&](const std::shared_ptr<Container> &root) -> ReturnValue {
+		if (!item->isStackable() || !item->getParent()) {
+			return RETURNVALUE_CONTAINERNOTENOUGHROOM;
+		}
 		constexpr uint16_t maxStack = 100;
 		std::vector<std::shared_ptr<Item>> partialStacks;
-		auto collectPartialStacks = [&](const std::shared_ptr<Container> &root) {
-			if (!root) {
-				return;
-			}
-			for (ContainerIterator it = root->iterator(); it.hasNext(); it.advance()) {
-				const auto &cur = *it;
-				if (cur && cur != item && cur->getID() == item->getID() && cur->getItemCount() < maxStack) {
-					if (std::ranges::find(partialStacks, cur) == partialStacks.end()) {
-						partialStacks.push_back(cur);
-					}
+		std::deque<std::shared_ptr<Container>> scanQueue;
+		std::unordered_set<const Container*> scanVisited;
+		scanQueue.push_back(root);
+		scanVisited.insert(root.get());
+		while (!scanQueue.empty()) {
+			auto current = scanQueue.front();
+			scanQueue.pop_front();
+			const auto itemsSnapshot = current->getItemList();
+			for (const auto &cur : itemsSnapshot) {
+				if (!cur || cur == item) {
+					continue;
+				}
+				if (cur->getID() == item->getID() && cur->getItemCount() < maxStack) {
+					partialStacks.push_back(cur);
+				}
+				if (const auto &sub = cur->getContainer(); sub && scanVisited.insert(sub.get()).second) {
+					scanQueue.push_back(sub);
 				}
 			}
-		};
-
-		// Prioritize lootContainer first, then all backpacks starting from CONST_SLOT_BACKPACK
-		collectPartialStacks(lootContainer);
-		if (const auto &bpItem = player->getInventoryItem(CONST_SLOT_BACKPACK)) {
-			collectPartialStacks(bpItem->getContainer());
 		}
 
 		for (const auto &existing : partialStacks) {
@@ -3878,25 +3885,62 @@ ReturnValue Game::processLootItems(const std::shared_ptr<Player> &player, std::s
 				return RETURNVALUE_NOERROR;
 			}
 		}
+		return (item->getParent() && item->getItemCount() > 0) ? RETURNVALUE_CONTAINERNOTENOUGHROOM : RETURNVALUE_NOERROR;
+	};
+
+	auto tryFillTree = [&](const std::shared_ptr<Container> &root) -> ReturnValue {
+		if (item->isStackable() && item->getParent()) {
+			ReturnValue stackRet = mergePartialStacksInside(root);
+			if (stackRet != RETURNVALUE_CONTAINERNOTENOUGHROOM) {
+				return stackRet;
+			}
+		}
+
+		// Safe snapshot-based BFS strictly inside root and its nested containers
+		uint32_t remainderCount = item->getItemCount();
+		std::deque<std::shared_ptr<Container>> queue;
+		std::unordered_set<const Container*> visited;
+		queue.push_back(root);
+		visited.insert(root.get());
+
+		ReturnValue lastRet = RETURNVALUE_CONTAINERNOTENOUGHROOM;
+		while (!queue.empty() && remainderCount != 0) {
+			auto current = queue.front();
+			queue.pop_front();
+
+			lastRet = processMoveOrAddItemToLootContainer(item, current, remainderCount, player);
+			if (lastRet != RETURNVALUE_CONTAINERNOTENOUGHROOM) {
+				return lastRet;
+			}
+
+			const auto itemsSnapshot = current->getItemList();
+			for (const auto &child : itemsSnapshot) {
+				if (!child) {
+					continue;
+				}
+				if (const auto &sub = child->getContainer(); sub && visited.insert(sub.get()).second) {
+					queue.push_back(sub);
+				}
+			}
+		}
+
+		return lastRet;
+	};
+
+	ReturnValue ret = tryFillTree(lootContainer);
+	if (ret != RETURNVALUE_CONTAINERNOTENOUGHROOM) {
+		return ret;
 	}
 
-	std::shared_ptr<Container> lastSubContainer = nullptr;
-	uint32_t remainderCount = item->getItemCount();
-	ContainerIterator containerIterator = lootContainer->iterator();
-
-	ReturnValue ret;
-	do {
-		ret = processMoveOrAddItemToLootContainer(item, lootContainer, remainderCount, player);
-		if (ret != RETURNVALUE_CONTAINERNOTENOUGHROOM) {
-			return ret;
+	// Only fall back to main backpack if the assigned container AND all its nested containers are full
+	if (!fallbackConsumed && player->quickLootFallbackToMainContainer) {
+		fallbackConsumed = true;
+		const auto &fallbackItem = player->getInventoryItem(CONST_SLOT_BACKPACK);
+		const auto &mainBackpack = fallbackItem ? fallbackItem->getContainer() : nullptr;
+		if (mainBackpack && mainBackpack != lootContainer) {
+			return tryFillTree(mainBackpack);
 		}
-
-		std::shared_ptr<Container> nextContainer = findNextAvailableContainer(containerIterator, lootContainer, lastSubContainer);
-		if (!nextContainer && !handleFallbackLogic(player, lootContainer, containerIterator, fallbackConsumed)) {
-			break;
-		}
-		fallbackConsumed = fallbackConsumed || (nextContainer == nullptr);
-	} while (remainderCount != 0);
+	}
 
 	return ret;
 }
@@ -6979,7 +7023,25 @@ void Game::playerOpenManagedContainer(uint32_t playerId, ObjectCategory_t catego
 		return;
 	}
 
-	player->sendContainer(static_cast<uint8_t>(container->getID()), container, container->hasParent(), 0);
+	const int8_t existingCid = player->getContainerID(container);
+	if (existingCid != -1) {
+		player->sendContainer(static_cast<uint8_t>(existingCid), container, container->hasParent(), 0);
+		return;
+	}
+
+	const auto &openMap = player->getOpenContainers();
+	uint8_t freeCid = 0;
+	for (; freeCid < 16; ++freeCid) {
+		if (!openMap.contains(freeCid)) {
+			break;
+		}
+	}
+	if (freeCid >= 16) {
+		freeCid = 0;
+	}
+
+	player->addContainer(freeCid, container);
+	player->sendContainer(freeCid, container, container->hasParent(), 0);
 }
 
 void Game::playerSetQuickLootFallback(uint32_t playerId, bool fallback) {

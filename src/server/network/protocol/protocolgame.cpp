@@ -6480,6 +6480,9 @@ void ProtocolGame::sendContainer(uint8_t cid, const std::shared_ptr<Container> &
 	}
 
 	writeToOutputBuffer(msg);
+	if (!player->m_managedContainers.empty()) {
+		sendManagedContainerPositions(false);
+	}
 }
 
 void ProtocolGame::sendLootContainers() {
@@ -6519,6 +6522,89 @@ void ProtocolGame::sendLootContainers() {
 	msg.addByte(containers);
 
 	writeToOutputBuffer(msg);
+	sendManagedContainerPositions(true);
+}
+
+void ProtocolGame::sendManagedContainerPositions(bool force) {
+	if (!player || oldProtocol || !isOTC) {
+		return;
+	}
+
+	std::unordered_set<const Container*> lootPtrs;
+	std::unordered_set<const Container*> obtainPtrs;
+	for (const auto &[category, pair] : player->m_managedContainers) {
+		(void)category;
+		if (pair.first && !pair.first->isRemoved()) {
+			lootPtrs.insert(pair.first.get());
+		}
+		if (pair.second && !pair.second->isRemoved()) {
+			obtainPtrs.insert(pair.second.get());
+		}
+	}
+
+	std::string lootList;
+	std::string obtainList;
+	auto appendPos = [](std::string &out, uint32_t y, uint32_t z) {
+		if (!out.empty()) {
+			out.push_back(',');
+		}
+		out += std::to_string(y);
+		out.push_back(':');
+		out += std::to_string(z);
+	};
+
+	if (!lootPtrs.empty() || !obtainPtrs.empty()) {
+		// Check equipped inventory slots (e.g. CONST_SLOT_BACKPACK = 3 -> "3:0")
+		for (int32_t slot = CONST_SLOT_FIRST; slot <= CONST_SLOT_LAST; ++slot) {
+			const auto &invItem = player->getInventoryItem(static_cast<Slots_t>(slot));
+			const auto &cont = invItem ? invItem->getContainer() : nullptr;
+			if (!cont) {
+				continue;
+			}
+			if (lootPtrs.contains(cont.get())) {
+				appendPos(lootList, static_cast<uint32_t>(slot), 0);
+			}
+			if (obtainPtrs.contains(cont.get())) {
+				appendPos(obtainList, static_cast<uint32_t>(slot), 0);
+			}
+		}
+
+		// Check all currently open containers and their visible slots
+		for (const auto &[cid, openInfo] : player->getOpenContainers()) {
+			const auto &cont = openInfo.container;
+			if (!cont) {
+				continue;
+			}
+			const auto &items = cont->getItemList();
+			const uint32_t startIdx = openInfo.index;
+			const uint32_t endIdx = std::min<uint32_t>(static_cast<uint32_t>(items.size()), startIdx + cont->capacity());
+			for (uint32_t idx = startIdx; idx < endIdx; ++idx) {
+				const auto &child = items[idx];
+				const auto &childCont = child ? child->getContainer() : nullptr;
+				if (!childCont) {
+					continue;
+				}
+				if (lootPtrs.contains(childCont.get())) {
+					appendPos(lootList, 64u + static_cast<uint32_t>(cid), idx);
+				}
+				if (obtainPtrs.contains(childCont.get())) {
+					appendPos(obtainList, 64u + static_cast<uint32_t>(cid), idx);
+				}
+			}
+		}
+	}
+
+	std::string payload = "L=" + lootList + ";O=" + obtainList;
+	if (!force && payload == m_lastManagedContainerPayload) {
+		return;
+	}
+	m_lastManagedContainerPayload = payload;
+
+	NetworkMessage opcodeMsg;
+	opcodeMsg.addByte(0x32);
+	opcodeMsg.addByte(216);
+	opcodeMsg.addString(payload);
+	writeToOutputBuffer(opcodeMsg);
 }
 
 void ProtocolGame::sendLootStats(const std::shared_ptr<Item> &item, uint8_t count) {
@@ -8958,6 +9044,9 @@ void ProtocolGame::sendAddContainerItem(uint8_t cid, uint16_t slot, const std::s
 	msg.add<uint16_t>(slot);
 	AddItem(msg, item);
 	writeToOutputBuffer(msg);
+	if (player && !player->m_managedContainers.empty()) {
+		sendManagedContainerPositions(false);
+	}
 }
 
 void ProtocolGame::sendUpdateContainerItem(uint8_t cid, uint16_t slot, const std::shared_ptr<Item> &item) {
@@ -8967,6 +9056,9 @@ void ProtocolGame::sendUpdateContainerItem(uint8_t cid, uint16_t slot, const std
 	msg.add<uint16_t>(slot);
 	AddItem(msg, item);
 	writeToOutputBuffer(msg);
+	if (player && !player->m_managedContainers.empty()) {
+		sendManagedContainerPositions(false);
+	}
 }
 
 void ProtocolGame::sendRemoveContainerItem(uint8_t cid, uint16_t slot, const std::shared_ptr<Item> &lastItem) {
@@ -8980,6 +9072,9 @@ void ProtocolGame::sendRemoveContainerItem(uint8_t cid, uint16_t slot, const std
 		msg.add<uint16_t>(0x00);
 	}
 	writeToOutputBuffer(msg);
+	if (player && !player->m_managedContainers.empty()) {
+		sendManagedContainerPositions(false);
+	}
 }
 
 void ProtocolGame::sendTextWindow(uint32_t windowTextId, const std::shared_ptr<Item> &item, uint16_t maxlen, bool canWrite) {
@@ -10693,6 +10788,11 @@ void ProtocolGame::AddShopItem(NetworkMessage &msg, const ShopBlock &shopBlock) 
 void ProtocolGame::parseExtendedOpcode(NetworkMessage &msg) {
 	uint8_t opcode = msg.getByte();
 	const std::string &buffer = msg.getString();
+
+	if (opcode == 216) {
+		sendManagedContainerPositions(true);
+		return;
+	}
 
 	// process additional opcodes via lua script event
 	g_game().parsePlayerExtendedOpcode(player->getID(), opcode, buffer);
