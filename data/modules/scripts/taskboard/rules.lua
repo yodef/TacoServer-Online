@@ -739,7 +739,7 @@ return function(api)
 		if rules.getRerollState(state) ~= api.rerollState.available then
 			return false
 		end
-		state.bounty.dailyRerolls = math.min(api.config.bounty.maxDailyRerolls, (state.bounty.dailyRerolls or 0) + 1)
+		state.bounty.dailyRerolls = math.min(api.config.bounty.maxDailyRerolls, (state.bounty.dailyRerolls or 0) + 3)
 		state.bounty.lastRerollClaim = os.time()
 		return true
 	end
