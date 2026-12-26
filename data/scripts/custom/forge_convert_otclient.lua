@@ -15,26 +15,43 @@ function forgeConvertOpcode.onExtendedOpcode(player, opcode, buffer)
 		end
 	end
 
-	local slivers = player:getItemCount(ITEM_FORGE_SLIVER)
-	if slivers < cost then
+	local invSlivers = player:getItemCount(ITEM_FORGE_SLIVER)
+	local stashSlivers = player:getStashItemCount(ITEM_FORGE_SLIVER)
+	if (invSlivers + stashSlivers) < cost then
 		player:sendCancelMessage(string.format("You need %d slivers to create an exalted core.", cost))
 		return
 	end
 
-	if not player:removeItem(ITEM_FORGE_SLIVER, cost) then
+	local takeInv = math.min(invSlivers, cost)
+	local takeStash = cost - takeInv
+
+	if takeInv > 0 and not player:removeItem(ITEM_FORGE_SLIVER, takeInv) then
 		player:sendCancelMessage("Could not remove slivers from your inventory.")
+		return
+	end
+
+	if takeStash > 0 and not player:removeStashItem(ITEM_FORGE_SLIVER, takeStash) then
+		if takeInv > 0 then
+			player:addItem(ITEM_FORGE_SLIVER, takeInv)
+		end
+		player:sendCancelMessage("Could not remove slivers from your stash.")
 		return
 	end
 
 	local core = player:addItem(ITEM_FORGE_CORE, 1)
 	if not core then
-		player:addItem(ITEM_FORGE_SLIVER, cost)
+		if takeInv > 0 then
+			player:addItem(ITEM_FORGE_SLIVER, takeInv)
+		end
+		if takeStash > 0 then
+			player:addItemStash(ITEM_FORGE_SLIVER, takeStash)
+		end
 		player:sendCancelMessage("You do not have enough room or capacity for an exalted core.")
 		return
 	end
 
-	local newSlivers = player:getItemCount(ITEM_FORGE_SLIVER)
-	local newCores = player:getItemCount(ITEM_FORGE_CORE)
+	local newSlivers = player:getItemCount(ITEM_FORGE_SLIVER) + player:getStashItemCount(ITEM_FORGE_SLIVER)
+	local newCores = player:getItemCount(ITEM_FORGE_CORE) + player:getStashItemCount(ITEM_FORGE_CORE)
 	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("You converted %d slivers into 1 exalted core.", cost))
 	player:sendExtendedOpcode(OPCODE_FORGE_CONVERT, string.format("ok:%d:%d", newSlivers, newCores))
 end
