@@ -720,11 +720,6 @@ return function(api)
 		if (state.bounty.dailyRerolls or 0) <= 0 or #tasks == 0 then
 			return false
 		end
-		for _, task in ipairs(tasks) do
-			if task.state ~= api.taskState.notSelected then
-				return false
-			end
-		end
 		state.bounty.dailyRerolls = state.bounty.dailyRerolls - 1
 		rules.generateBounty(player, state)
 		return true
