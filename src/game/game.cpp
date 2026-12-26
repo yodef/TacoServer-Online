@@ -3830,97 +3830,86 @@ ReturnValue Game::processLootItems(const std::shared_ptr<Player> &player, std::s
 		return RETURNVALUE_NOTPOSSIBLE;
 	}
 
-	auto mergePartialStacksInside = [&](const std::shared_ptr<Container> &root) -> ReturnValue {
-		if (!item->isStackable() || !item->getParent()) {
-			return RETURNVALUE_CONTAINERNOTENOUGHROOM;
-		}
+	auto tryFillTree = [&](const std::shared_ptr<Container> &root) -> ReturnValue {
+		const bool isStackable = item->isStackable();
 		constexpr uint16_t maxStack = 100;
+
+		// Single-pass BFS over root and nested containers without copying item lists
+		std::vector<std::shared_ptr<Container>> tree;
+		tree.reserve(8);
+		tree.push_back(root);
 		std::vector<std::shared_ptr<Item>> partialStacks;
-		std::deque<std::shared_ptr<Container>> scanQueue;
-		std::unordered_set<const Container*> scanVisited;
-		scanQueue.push_back(root);
-		scanVisited.insert(root.get());
-		while (!scanQueue.empty()) {
-			auto current = scanQueue.front();
-			scanQueue.pop_front();
-			const auto itemsSnapshot = current->getItemList();
-			for (const auto &cur : itemsSnapshot) {
+		if (isStackable) {
+			partialStacks.reserve(4);
+		}
+
+		for (size_t idx = 0; idx < tree.size(); ++idx) {
+			const auto &current = tree[idx];
+			const auto &items = current->getItemList();
+			for (const auto &cur : items) {
 				if (!cur || cur == item) {
 					continue;
 				}
-				if (cur->getID() == item->getID() && cur->getItemCount() < maxStack) {
+				if (isStackable && cur->getID() == item->getID() && cur->getItemCount() < maxStack) {
 					partialStacks.push_back(cur);
 				}
-				if (const auto &sub = cur->getContainer(); sub && scanVisited.insert(sub.get()).second) {
-					scanQueue.push_back(sub);
+				if (const auto &sub = cur->getContainer()) {
+					const bool seen = std::find_if(tree.begin(), tree.end(), [&](const auto &c) {
+						return c.get() == sub.get();
+					}) != tree.end();
+					if (!seen) {
+						tree.push_back(sub);
+					}
 				}
 			}
 		}
 
-		for (const auto &existing : partialStacks) {
+		if (isStackable && item->getParent()) {
+			for (const auto &existing : partialStacks) {
+				if (!item->getParent() || item->getItemCount() == 0) {
+					return RETURNVALUE_NOERROR;
+				}
+				auto existingParent = existing->getParent();
+				auto existingContainer = existingParent ? existingParent->getContainer() : nullptr;
+				if (!existingContainer || existing->getItemCount() >= maxStack) {
+					continue;
+				}
+				const int32_t existingIndex = existingContainer->getThingIndex(existing);
+				if (existingIndex < 0) {
+					continue;
+				}
+				const uint16_t space = static_cast<uint16_t>(maxStack - existing->getItemCount());
+				const uint16_t curCount = item->getItemCount();
+				const uint16_t toMove = std::min<uint16_t>(space, curCount);
+				if (toMove == 0) {
+					continue;
+				}
+				std::shared_ptr<Item> moveItem = nullptr;
+				ReturnValue stackRet = internalMoveItem(item->getParent(), existingContainer, existingIndex, item, toMove, &moveItem, 0, player, nullptr, false);
+				if (stackRet == RETURNVALUE_NOTENOUGHCAPACITY) {
+					return stackRet;
+				}
+				if (stackRet == RETURNVALUE_NOERROR && toMove == curCount) {
+					return RETURNVALUE_NOERROR;
+				}
+			}
 			if (!item->getParent() || item->getItemCount() == 0) {
 				return RETURNVALUE_NOERROR;
 			}
-			auto existingParent = existing->getParent();
-			auto existingContainer = existingParent ? existingParent->getContainer() : nullptr;
-			if (!existingContainer || existing->getItemCount() >= maxStack) {
-				continue;
-			}
-			const int32_t existingIndex = existingContainer->getThingIndex(existing);
-			if (existingIndex < 0) {
-				continue;
-			}
-			const uint16_t space = static_cast<uint16_t>(maxStack - existing->getItemCount());
-			const uint16_t curCount = item->getItemCount();
-			const uint16_t toMove = std::min<uint16_t>(space, curCount);
-			if (toMove == 0) {
-				continue;
-			}
-			std::shared_ptr<Item> moveItem = nullptr;
-			ReturnValue stackRet = internalMoveItem(item->getParent(), existingContainer, existingIndex, item, toMove, &moveItem, 0, player, nullptr, false);
-			if (stackRet == RETURNVALUE_NOTENOUGHCAPACITY) {
-				return stackRet;
-			}
-			if (stackRet == RETURNVALUE_NOERROR && toMove == curCount) {
+		}
+
+		uint32_t remainderCount = item->getItemCount();
+		ReturnValue lastRet = RETURNVALUE_CONTAINERNOTENOUGHROOM;
+		for (const auto &current : tree) {
+			if (remainderCount == 0) {
 				return RETURNVALUE_NOERROR;
 			}
-		}
-		return (item->getParent() && item->getItemCount() > 0) ? RETURNVALUE_CONTAINERNOTENOUGHROOM : RETURNVALUE_NOERROR;
-	};
-
-	auto tryFillTree = [&](const std::shared_ptr<Container> &root) -> ReturnValue {
-		if (item->isStackable() && item->getParent()) {
-			ReturnValue stackRet = mergePartialStacksInside(root);
-			if (stackRet != RETURNVALUE_CONTAINERNOTENOUGHROOM) {
-				return stackRet;
+			if (current->size() >= current->capacity()) {
+				continue;
 			}
-		}
-
-		// Safe snapshot-based BFS strictly inside root and its nested containers
-		uint32_t remainderCount = item->getItemCount();
-		std::deque<std::shared_ptr<Container>> queue;
-		std::unordered_set<const Container*> visited;
-		queue.push_back(root);
-		visited.insert(root.get());
-
-		ReturnValue lastRet = RETURNVALUE_CONTAINERNOTENOUGHROOM;
-		while (!queue.empty() && remainderCount != 0) {
-			auto current = queue.front();
-			queue.pop_front();
-
 			lastRet = processMoveOrAddItemToLootContainer(item, current, remainderCount, player);
 			if (lastRet != RETURNVALUE_CONTAINERNOTENOUGHROOM) {
 				return lastRet;
-			}
-
-			const auto itemsSnapshot = current->getItemList();
-			for (const auto &child : itemsSnapshot) {
-				if (!child) {
-					continue;
-				}
-				if (const auto &sub = child->getContainer(); sub && visited.insert(sub.get()).second) {
-					queue.push_back(sub);
-				}
 			}
 		}
 

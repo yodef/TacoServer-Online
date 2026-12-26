@@ -6530,17 +6530,33 @@ void ProtocolGame::sendManagedContainerPositions(bool force) {
 		return;
 	}
 
-	std::unordered_set<const Container*> lootPtrs;
-	std::unordered_set<const Container*> obtainPtrs;
+	bool hasAnyManaged = false;
 	for (const auto &[category, pair] : player->m_managedContainers) {
 		(void)category;
-		if (pair.first && !pair.first->isRemoved()) {
-			lootPtrs.insert(pair.first.get());
-		}
-		if (pair.second && !pair.second->isRemoved()) {
-			obtainPtrs.insert(pair.second.get());
+		if ((pair.first && !pair.first->isRemoved()) || (pair.second && !pair.second->isRemoved())) {
+			hasAnyManaged = true;
+			break;
 		}
 	}
+
+	auto isManagedLoot = [&](const Container* c) -> bool {
+		for (const auto &[category, pair] : player->m_managedContainers) {
+			(void)category;
+			if (pair.first && !pair.first->isRemoved() && pair.first.get() == c) {
+				return true;
+			}
+		}
+		return false;
+	};
+	auto isManagedObtain = [&](const Container* c) -> bool {
+		for (const auto &[category, pair] : player->m_managedContainers) {
+			(void)category;
+			if (pair.second && !pair.second->isRemoved() && pair.second.get() == c) {
+				return true;
+			}
+		}
+		return false;
+	};
 
 	std::string lootList;
 	std::string obtainList;
@@ -6553,7 +6569,7 @@ void ProtocolGame::sendManagedContainerPositions(bool force) {
 		out += std::to_string(z);
 	};
 
-	if (!lootPtrs.empty() || !obtainPtrs.empty()) {
+	if (hasAnyManaged) {
 		// Check equipped inventory slots (e.g. CONST_SLOT_BACKPACK = 3 -> "3:0")
 		for (int32_t slot = CONST_SLOT_FIRST; slot <= CONST_SLOT_LAST; ++slot) {
 			const auto &invItem = player->getInventoryItem(static_cast<Slots_t>(slot));
@@ -6561,10 +6577,10 @@ void ProtocolGame::sendManagedContainerPositions(bool force) {
 			if (!cont) {
 				continue;
 			}
-			if (lootPtrs.contains(cont.get())) {
+			if (isManagedLoot(cont.get())) {
 				appendPos(lootList, static_cast<uint32_t>(slot), 0);
 			}
-			if (obtainPtrs.contains(cont.get())) {
+			if (isManagedObtain(cont.get())) {
 				appendPos(obtainList, static_cast<uint32_t>(slot), 0);
 			}
 		}
@@ -6584,10 +6600,10 @@ void ProtocolGame::sendManagedContainerPositions(bool force) {
 				if (!childCont) {
 					continue;
 				}
-				if (lootPtrs.contains(childCont.get())) {
+				if (isManagedLoot(childCont.get())) {
 					appendPos(lootList, 64u + static_cast<uint32_t>(cid), idx);
 				}
-				if (obtainPtrs.contains(childCont.get())) {
+				if (isManagedObtain(childCont.get())) {
 					appendPos(obtainList, 64u + static_cast<uint32_t>(cid), idx);
 				}
 			}
@@ -9056,7 +9072,7 @@ void ProtocolGame::sendUpdateContainerItem(uint8_t cid, uint16_t slot, const std
 	msg.add<uint16_t>(slot);
 	AddItem(msg, item);
 	writeToOutputBuffer(msg);
-	if (player && !player->m_managedContainers.empty()) {
+	if (player && item && item->getContainer() && !player->m_managedContainers.empty()) {
 		sendManagedContainerPositions(false);
 	}
 }
