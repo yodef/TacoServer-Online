@@ -13,7 +13,7 @@ function _G.consumeTacoAimedSpellTarget(player)
 		return nil, nil
 	end
 	_G.TacoAimedSpellTarget[pid] = nil
-	if os.mtime() > (data.expires or 0) then
+	if (os.time() * 1000) > (data.expires or 0) then
 		return nil, nil
 	end
 	if data.selfCast then
@@ -43,7 +43,7 @@ function aimedSpellEvent.onExtendedOpcode(player, opcode, buffer)
 	if buffer == "self" then
 		_G.TacoAimedSpellTarget[pid] = {
 			selfCast = true,
-			expires = os.mtime() + 1500,
+			expires = (os.time() * 1000) + 2000,
 		}
 		return
 	end
@@ -55,7 +55,7 @@ function aimedSpellEvent.onExtendedOpcode(player, opcode, buffer)
 			z = tonumber(z) or 0,
 			targetId = tonumber(tid) or 0,
 			selfCast = false,
-			expires = os.mtime() + 1500,
+			expires = (os.time() * 1000) + 2000,
 		}
 	end
 end
