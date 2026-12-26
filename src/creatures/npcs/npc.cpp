@@ -96,9 +96,9 @@ namespace {
 			return false;
 		}
 
-		const Cylinder* cylinder = player.get();
-		const uint64_t availableCurrency = cylinder->getItemTypeCount(currency);
-		if (availableCurrency < totalCost || ((player->getMoney() + player->getBankBalance()) < bagsCost)) {
+		const bool hasEnoughCurrency = player->hasItemCountById(currency, static_cast<uint32_t>(totalCost), true);
+		if (!hasEnoughCurrency || ((player->getMoney() + player->getBankBalance()) < bagsCost)) {
+			player->sendCancelMessage(fmt::format("You do not have enough {}.", getSaleCurrencyName(currency)));
 			g_logger().error("[Npc::onPlayerBuyItem (getItemTypeCount)] - Player {} have a problem for buy item {} on shop for npc {}", player->getName(), itemId, npcName);
 			g_logger().debug("[Information] Player {} tried to buy item {} on shop for npc {}, at position {}", player->getName(), itemId, npcName, player->getPosition().toString());
 			return true;

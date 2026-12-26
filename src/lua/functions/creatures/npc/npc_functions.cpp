@@ -651,7 +651,7 @@ int NpcFunctions::luaNpcSellItem(lua_State* L) {
 			}
 		}
 	} else {
-		if (!g_game().removeMoney(player, backpackCost, 0, true) || !player->removeItemOfType(npc->getCurrency(), itemCost, -1, false)) {
+		if (!g_game().removeMoney(player, backpackCost, 0, true) || !player->removeItemCountById(npc->getCurrency(), static_cast<uint32_t>(itemCost), true)) {
 			g_logger().error("[NpcFunctions::luaNpcSellItem (removeItemOfType)] - Player {} have a problem for buy item {} on shop for npc {}", player->getName(), itemId, npc->getName());
 			g_logger().debug("[Information] Player {} buyed item {} on shop for npc {}, at position {}", player->getName(), itemId, npc->getName(), player->getPosition().toString());
 		} else if (backpacksPurchased > 0) {
