@@ -188,6 +188,90 @@ rolloverEvent:register()
 local dailyBossKill = CreatureEvent("DailyBossChallengeKill")
 dailyBossKill:type("kill")
 
+local function awardTierForPlayer(p, targetName, tier, today)
+	if not p or not p:isPlayer() then
+		return
+	end
+	if p:getStorageValue(tier.storage) == today then
+		return
+	end
+
+	-- Mark tier completed for today
+	p:setStorageValue(tier.storage, today)
+
+	-- Award HTP
+	if tier.htp and tier.htp > 0 then
+		p:addTaskHuntingPoints(tier.htp)
+	end
+
+	-- Award Forge Dusts (respecting dust cap)
+	local dustAdded = 0
+	if tier.dusts and tier.dusts > 0 then
+		local cur = p:getForgeDusts()
+		local cap = p:getForgeDustLevel()
+		dustAdded = math.max(0, math.min(tier.dusts, cap - cur))
+		if dustAdded > 0 then
+			p:addForgeDusts(dustAdded)
+		end
+	end
+
+	-- Award items to Depot Inbox
+	local itemParts = {}
+	for _, reward in ipairs(tier.items or {}) do
+		addItemToInbox(p, reward.id, reward.count)
+		table.insert(itemParts, string.format("%dx %s", reward.count, reward.name))
+	end
+
+	syncTaskBoardBalances(p)
+
+	local pos = p:getPosition()
+	pos:sendMagicEffect(CONST_ME_FIREWORK_YELLOW)
+	pos:sendMagicEffect(CONST_ME_HOLYAREA)
+
+	p:sendTextMessage(
+		MESSAGE_EVENT_ADVANCE,
+		string.format(
+			"[Daily Boss - %s] Completed %s! Reward: +%d HTP, +%d Dusts, %s (sent to Inbox).",
+			tier.label,
+			targetName,
+			tier.htp,
+			dustAdded,
+			table.concat(itemParts, ", ")
+		)
+	)
+
+	-- Check Full-Clear Bonus (all 3 tiers completed today)
+	local allDone = true
+	for _, t in ipairs(DailyBossChallenge.Tiers) do
+		if p:getStorageValue(t.storage) ~= today then
+			allDone = false
+			break
+		end
+	end
+
+	if allDone and p:getStorageValue(DailyBossChallenge.Storages.fullClear) ~= today then
+		p:setStorageValue(DailyBossChallenge.Storages.fullClear, today)
+		local fc = DailyBossChallenge.FullClearBonus
+		p:addTaskHuntingPoints(fc.htp)
+		syncTaskBoardBalances(p)
+
+		local scrollId = math.random(fc.imbuementScrollMinId, fc.imbuementScrollMaxId)
+		addItemToInbox(p, scrollId, 1)
+		local it = ItemType(scrollId)
+		local scrollName = it and it:getName() or "powerful imbuement scroll"
+
+		pos:sendMagicEffect(CONST_ME_SPARKLING)
+		p:sendTextMessage(
+			MESSAGE_EVENT_ADVANCE,
+			string.format(
+				"[Daily Boss FULL CLEAR!] You completed all 3 Daily Bosses! Bonus: +%d HTP and 1x %s (sent to Inbox)!",
+				fc.htp,
+				scrollName
+			)
+		)
+	end
+end
+
 function dailyBossKill.onKill(player, target, lastHit)
 	if not player or not target or not target:isMonster() then
 		return true
@@ -198,89 +282,50 @@ function dailyBossKill.onKill(player, target, lastHit)
 	end
 
 	DailyBossChallenge.refresh(false, false)
-	local tier = DailyBossChallenge.activeBossMap[target:getName():lower()]
+	local targetName = target:getName()
+	local tier = DailyBossChallenge.activeBossMap[targetName:lower()]
 	if not tier then
 		return true
 	end
 
 	local today = DailyBossChallenge.currentDay
-	if player:getStorageValue(tier.storage) == today then
-		return true
+	local awarded = {}
+	local function addCandidate(p)
+		if not p or not p:isPlayer() then
+			return
+		end
+		local pid = p:getId()
+		if awarded[pid] then
+			return
+		end
+		awarded[pid] = true
+		awardTierForPlayer(p, targetName, tier, today)
 	end
 
-	-- Mark tier completed for today
-	player:setStorageValue(tier.storage, today)
+	-- Killer
+	addCandidate(player)
 
-	-- Award HTP
-	if tier.htp and tier.htp > 0 then
-		player:addTaskHuntingPoints(tier.htp)
-	end
-
-	-- Award Forge Dusts (respecting dust cap)
-	local dustAdded = 0
-	if tier.dusts and tier.dusts > 0 then
-		local cur = player:getForgeDusts()
-		local cap = player:getForgeDustLevel()
-		dustAdded = math.max(0, math.min(tier.dusts, cap - cur))
-		if dustAdded > 0 then
-			player:addForgeDusts(dustAdded)
+	-- Entire party (leader + members)
+	local party = player:getParty()
+	if party then
+		local leader = party:getLeader()
+		if leader then
+			addCandidate(leader)
+		end
+		for _, member in ipairs(party:getMembers()) do
+			addCandidate(member)
 		end
 	end
 
-	-- Award items to Depot Inbox
-	local itemParts = {}
-	for _, reward in ipairs(tier.items or {}) do
-		addItemToInbox(player, reward.id, reward.count)
-		table.insert(itemParts, string.format("%dx %s", reward.count, reward.name))
-	end
-
-	syncTaskBoardBalances(player)
-
-	local pos = player:getPosition()
-	pos:sendMagicEffect(CONST_ME_FIREWORK_YELLOW)
-	pos:sendMagicEffect(CONST_ME_HOLYAREA)
-
-	player:sendTextMessage(
-		MESSAGE_EVENT_ADVANCE,
-		string.format(
-			"[Daily Boss - %s] Completed %s! Reward: +%d HTP, +%d Dusts, %s (sent to Inbox).",
-			tier.label,
-			target:getName(),
-			tier.htp,
-			dustAdded,
-			table.concat(itemParts, ", ")
-		)
-	)
-
-	-- Check Full-Clear Bonus (all 3 tiers completed today)
-	local allDone = true
-	for _, t in ipairs(DailyBossChallenge.Tiers) do
-		if player:getStorageValue(t.storage) ~= today then
-			allDone = false
-			break
+	-- Everyone in the boss's damage map
+	local dmgMap = target:getDamageMap()
+	if dmgMap then
+		for cid, _ in pairs(dmgMap) do
+			local attacker = Creature(cid)
+			if attacker and attacker:isPlayer() then
+				addCandidate(attacker)
+			end
 		end
-	end
-
-	if allDone and player:getStorageValue(DailyBossChallenge.Storages.fullClear) ~= today then
-		player:setStorageValue(DailyBossChallenge.Storages.fullClear, today)
-		local fc = DailyBossChallenge.FullClearBonus
-		player:addTaskHuntingPoints(fc.htp)
-		syncTaskBoardBalances(player)
-
-		local scrollId = math.random(fc.imbuementScrollMinId, fc.imbuementScrollMaxId)
-		addItemToInbox(player, scrollId, 1)
-		local it = ItemType(scrollId)
-		local scrollName = it and it:getName() or "powerful imbuement scroll"
-
-		pos:sendMagicEffect(CONST_ME_SPARKLING)
-		player:sendTextMessage(
-			MESSAGE_EVENT_ADVANCE,
-			string.format(
-				"[Daily Boss FULL CLEAR!] You completed all 3 Daily Bosses! Bonus: +%d HTP and 1x %s (sent to Inbox)!",
-				fc.htp,
-				scrollName
-			)
-		)
 	end
 
 	return true

@@ -756,6 +756,14 @@ TaskSystem.Tasks = {
 		creatures = { "infernal demon", "infernal phantom", "brachiodemon" },
 		rewards = { points = 4200 },
 	},
+	[613] = {
+		name = "Secret Library - Enchanted Books",
+		categoryId = 4,
+		level = 300,
+		count = 1000,
+		creatures = { "icecold book", "cursed book", "burning book", "energetic book", "biting book", "animated feather", "knowledge elemental", "ink blob" },
+		rewards = { points = 4200 },
+	},
 
 	-- =========================================================================
 	-- TIER 5: WARMASTER (Level 500+)
