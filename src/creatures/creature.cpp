@@ -795,21 +795,21 @@ bool Creature::dropCorpse(const std::shared_ptr<Creature> &lastHitCreature, cons
 					player->sendLootMessage(fmt::format("{}.", lootMessage));
 				}
 
-				FindPathParams fpp;
-				fpp.minTargetDist = 0;
-				fpp.maxTargetDist = 1;
-				fpp.fullPathSearch = true;
-				fpp.clearSight = true;
-				fpp.maxSearchDist = 0;
+				if (player->checkAutoLoot(monster->isRewardBoss())) {
+					FindPathParams fpp;
+					fpp.minTargetDist = 0;
+					fpp.maxTargetDist = 1;
+					fpp.fullPathSearch = true;
+					fpp.clearSight = true;
+					fpp.maxSearchDist = 12;
 
-				std::vector<Direction> dirList;
-				auto isReachable = g_game().map.getPathMatching(player->getPosition(), dirList, FrozenPathingConditionCall(corpse->getPosition()), fpp);
-
-				if (player->checkAutoLoot(monster->isRewardBoss()) && isReachable) {
-					g_dispatcher().addEvent([player, corpseContainer, corpsePosition = corpse->getPosition()] {
-						g_game().playerQuickLootCorpse(player, corpseContainer, corpsePosition);
-					},
-					                        "Game::playerQuickLootCorpse");
+					std::vector<Direction> dirList;
+					if (g_game().map.getPathMatching(player->getPosition(), dirList, FrozenPathingConditionCall(corpse->getPosition()), fpp)) {
+						g_dispatcher().addEvent([player, corpseContainer, corpsePosition = corpse->getPosition()] {
+							g_game().playerQuickLootCorpse(player, corpseContainer, corpsePosition);
+						},
+						                        "Game::playerQuickLootCorpse");
+					}
 				}
 
 				corpse->sendUpdateToClient(player);

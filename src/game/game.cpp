@@ -3656,19 +3656,21 @@ void Game::playerQuickLootCorpse(const std::shared_ptr<Player> &player, const st
 	}
 
 	bool hasLootavaible = false;
-	for (ContainerIterator it = corpse->iterator(); it.hasNext(); it.advance()) {
-		const auto &corpseItem = *it;
-		if (!corpseItem) {
-			continue;
-		}
+	if (missedAnyGold || missedAnyItem) {
+		for (ContainerIterator it = corpse->iterator(); it.hasNext(); it.advance()) {
+			const auto &corpseItem = *it;
+			if (!corpseItem) {
+				continue;
+			}
 
-		const bool listed = player->isQuickLootListedItem(corpseItem);
-		if ((listed && ignoreListItems) || (!listed && !ignoreListItems)) {
-			continue;
-		}
+			const bool listed = player->isQuickLootListedItem(corpseItem);
+			if ((listed && ignoreListItems) || (!listed && !ignoreListItems)) {
+				continue;
+			}
 
-		hasLootavaible = true;
-		break;
+			hasLootavaible = true;
+			break;
+		}
 	}
 
 	if (!hasLootavaible) {
