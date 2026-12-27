@@ -6526,7 +6526,7 @@ void ProtocolGame::sendLootContainers() {
 }
 
 void ProtocolGame::sendManagedContainerPositions(bool force) {
-	if (!player || oldProtocol || (!isOTC && !isOTCR)) {
+	if (!player || oldProtocol || (!isOTC && !isOTCR && !m_supportsManagedContainerOpcode)) {
 		return;
 	}
 
@@ -10806,6 +10806,7 @@ void ProtocolGame::parseExtendedOpcode(NetworkMessage &msg) {
 	const std::string &buffer = msg.getString();
 
 	if (opcode == 216) {
+		m_supportsManagedContainerOpcode = true;
 		sendManagedContainerPositions(true);
 		return;
 	}

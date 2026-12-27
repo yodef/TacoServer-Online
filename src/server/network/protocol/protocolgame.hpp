@@ -652,6 +652,7 @@ private:
 	// so the fine-grained throttle here does not require cross-thread synchronization.
 	uint64_t m_nextPartyAnalyzerUpdate = 0;
 	std::string m_lastManagedContainerPayload;
+	bool m_supportsManagedContainerOpcode = false;
 
 	void sendOpenStash();
 	void parseStashWithdraw(NetworkMessage &msg);
