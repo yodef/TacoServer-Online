@@ -28,7 +28,7 @@ local RECIPES = {
 		name = "Rainbow Crystal",
 		id = 39036,
 		reqs = {
-			{ 22723, 100 },
+			{ 22723, 10 },
 			{ 39037, 1 },
 			{ 29288, 1 },
 			{ 24964, 1 },
@@ -197,7 +197,7 @@ function FigurineWorkshop.sendState(player, openWindow, message, messageType)
 			tipParts[#tipParts + 1] = string.format("%s: %d/%d", nm, have, reqCount)
 		end
 		if r.key == "rainbow" then
-			shortText = string.format("Tokens %d/100 + 1 of each crystal", countAll(player, 22723))
+			shortText = string.format("Tokens %d/10 + 1 of each crystal", countAll(player, 22723))
 		else
 			local figReq = r.reqs[1]
 			shortText = string.format("%s %d/%d + Tokens %d/50",

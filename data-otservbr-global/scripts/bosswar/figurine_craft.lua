@@ -61,7 +61,7 @@ local config = {
 					item = "Rainbow Crystal",
 					itemID = 39036,
 					reqItems = {
-						[1] = { item = 22723, count = 100 }, -- Platinum token
+						[1] = { item = 22723, count = 10 }, -- Platinum token
 						[2] = { item = 39037, count = 1 }, -- Void crystal (cobalt ridge)
 						[3] = { item = 29288, count = 1 }, -- Shining crystal (green crystal)
 						[4] = { item = 24964, count = 1 }, -- Bloody crystal (imbuing crystal)
