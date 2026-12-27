@@ -18,11 +18,11 @@ local CRYSTALS = {
 }
 
 local RECIPES = {
-	{ key = "managem", name = "Managem Crystal", id = 29287, reqs = { { 23491, 3 }, { 22723, 50 } } },
-	{ key = "spirit", name = "Spirit Crystal", id = 29289, reqs = { { 23489, 3 }, { 22723, 50 } } },
-	{ key = "shining", name = "Shining Crystal", id = 29288, reqs = { { 23490, 3 }, { 22723, 50 } } },
-	{ key = "bloody", name = "Bloody Crystal", id = 24964, reqs = { { 23493, 3 }, { 22723, 50 } } },
-	{ key = "void", name = "Void Crystal", id = 39037, reqs = { { 23492, 3 }, { 22723, 50 } } },
+	{ key = "managem", name = "Managem Crystal", id = 29287, reqs = { { 23491, 3 }, { 22723, 5 } } },
+	{ key = "spirit", name = "Spirit Crystal", id = 29289, reqs = { { 23489, 3 }, { 22723, 5 } } },
+	{ key = "shining", name = "Shining Crystal", id = 29288, reqs = { { 23490, 3 }, { 22723, 5 } } },
+	{ key = "bloody", name = "Bloody Crystal", id = 24964, reqs = { { 23493, 3 }, { 22723, 5 } } },
+	{ key = "void", name = "Void Crystal", id = 39037, reqs = { { 23492, 3 }, { 22723, 5 } } },
 	{
 		key = "rainbow",
 		name = "Rainbow Crystal",
@@ -200,7 +200,7 @@ function FigurineWorkshop.sendState(player, openWindow, message, messageType)
 			shortText = string.format("Tokens %d/10 + 1 of each crystal", countAll(player, 22723))
 		else
 			local figReq = r.reqs[1]
-			shortText = string.format("%s %d/%d + Tokens %d/50",
+			shortText = string.format("%s %d/%d + Tokens %d/5",
 				ItemType(figReq[1]):getName():gsub(" figurine", ""),
 				countAll(player, figReq[1]), figReq[2],
 				countAll(player, 22723))

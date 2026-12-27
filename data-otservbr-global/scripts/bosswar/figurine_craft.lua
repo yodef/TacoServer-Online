@@ -17,7 +17,7 @@ local config = {
 					itemID = 29287,
 					reqItems = {
 						[1] = { item = 23491, count = 3 }, -- manalight figurine
-						[2] = { item = 22723, count = 50 }, -- Platinum token
+						[2] = { item = 22723, count = 5 }, -- Platinum token
 					},
 				},
 				[2] = {
@@ -25,7 +25,7 @@ local config = {
 					itemID = 29289,
 					reqItems = {
 						[1] = { item = 23489, count = 3 }, -- brightlight figurine
-						[2] = { item = 22723, count = 50 }, -- Platinum token
+						[2] = { item = 22723, count = 5 }, -- Platinum token
 					},
 				},
 				[3] = {
@@ -33,7 +33,7 @@ local config = {
 					itemID = 29288,
 					reqItems = {
 						[1] = { item = 23490, count = 3 }, -- gemlight figurine
-						[2] = { item = 22723, count = 50 }, -- Platinum token
+						[2] = { item = 22723, count = 5 }, -- Platinum token
 					},
 				},
 				[4] = {
@@ -41,7 +41,7 @@ local config = {
 					itemID = 24964,
 					reqItems = {
 						[1] = { item = 23493, count = 3 }, -- bloodlight figurine
-						[2] = { item = 22723, count = 50 }, -- Platinum token
+						[2] = { item = 22723, count = 5 }, -- Platinum token
 					},
 				},
 				[5] = {
@@ -49,7 +49,7 @@ local config = {
 					itemID = 39037,
 					reqItems = {
 						[1] = { item = 23492, count = 3 }, -- blacklight figurine
-						[2] = { item = 22723, count = 50 }, -- Platinum token
+						[2] = { item = 22723, count = 5 }, -- Platinum token
 					},
 				},
 			},
