@@ -6526,7 +6526,7 @@ void ProtocolGame::sendLootContainers() {
 }
 
 void ProtocolGame::sendManagedContainerPositions(bool force) {
-	if (!player || oldProtocol || !isOTC) {
+	if (!player || oldProtocol || (!isOTC && !isOTCR)) {
 		return;
 	}
 
