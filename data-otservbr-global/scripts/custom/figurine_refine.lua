@@ -16,6 +16,11 @@ function figurineRefine.onUse(player, item, fromPosition, target, toPosition, is
 		return false
 	end
 
+	if FigurineWorkshop and FigurineWorkshop.sendState then
+		FigurineWorkshop.sendState(player, true, "Upgrades no longer require a hammer!", "info")
+		return true
+	end
+
 	if not target or not target:isItem() then
 		player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You must use this hammer on a figurine.")
 		return true

@@ -267,7 +267,11 @@ end
 
 local simpleCraftingSystem = Action()
 function simpleCraftingSystem.onUse(player, item, fromPosition, itemEx, toPosition, isHotkey)
-	player:sendMainCraftWindow(config)
+	if FigurineWorkshop and FigurineWorkshop.sendState then
+		FigurineWorkshop.sendState(player, true)
+	else
+		player:sendMainCraftWindow(config)
+	end
 	return true
 end
 

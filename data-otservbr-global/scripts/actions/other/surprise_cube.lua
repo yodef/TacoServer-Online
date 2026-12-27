@@ -34,7 +34,6 @@ local rewardCategories = {
 	{
 		weight = 8,
 		items = {
-			{ id = 673, name = "opticorder hammer" },
 			{ id = 11372, name = "interdimensional potion" },
 			{ id = 11588, name = "glory elixir" },
 		},
