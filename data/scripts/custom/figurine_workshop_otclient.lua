@@ -86,11 +86,70 @@ local function jsonEncode(v)
 	return "null"
 end
 
+local function parseTier(item)
+	local desc = item:getAttribute(ITEM_ATTRIBUTE_DESCRIPTION) or ""
+	return tonumber(desc:match("%((%d+)%)")) or 0
+end
+
+-- Only collect un-upgraded (Tier 0) figurines from backpack containers.
+-- Never touches CONST_SLOT_AMMO or any figurine with Tier >= 1.
+local function collectTier0FigurinesInBackpack(player, targetId)
+	local found = {}
+	local function scan(container)
+		if not container or not container:isContainer() then
+			return
+		end
+		for i = 0, container:getSize() - 1 do
+			local it = container:getItem(i)
+			if it then
+				if it:getId() == targetId and parseTier(it) == 0 then
+					found[#found + 1] = it
+				elseif it:isContainer() then
+					scan(it)
+				end
+			end
+		end
+	end
+	local bp = player:getSlotItem(CONST_SLOT_BACKPACK)
+	if bp and bp:isContainer() then
+		scan(bp)
+	end
+	return found
+end
+
 local function countAll(player, itemId)
+	if FIGURINES[itemId] then
+		return #collectTier0FigurinesInBackpack(player, itemId) + (player:getStashItemCount(itemId) or 0)
+	end
 	return (player:getItemCount(itemId) or 0) + (player:getStashItemCount(itemId) or 0)
 end
 
 local function removeAll(player, itemId, amount)
+	if FIGURINES[itemId] then
+		local found = collectTier0FigurinesInBackpack(player, itemId)
+		local takeInv = math.min(#found, amount)
+		local takeStash = amount - takeInv
+		if takeStash > 0 and (player:getStashItemCount(itemId) or 0) < takeStash then
+			return false
+		end
+		local removedInv = 0
+		for i = 1, takeInv do
+			if not found[i]:remove(1) then
+				if removedInv > 0 then
+					player:addItem(itemId, removedInv)
+				end
+				return false
+			end
+			removedInv = removedInv + 1
+		end
+		if takeStash > 0 and not player:removeStashItem(itemId, takeStash) then
+			if removedInv > 0 then
+				player:addItem(itemId, removedInv)
+			end
+			return false
+		end
+		return true
+	end
 	local inv = player:getItemCount(itemId) or 0
 	local takeInv = math.min(inv, amount)
 	local takeStash = amount - takeInv
@@ -106,25 +165,9 @@ local function removeAll(player, itemId, amount)
 	return true
 end
 
-local function parseTier(item)
-	local desc = item:getAttribute(ITEM_ATTRIBUTE_DESCRIPTION) or ""
-	return tonumber(desc:match("%((%d+)%)")) or 0
-end
-
 local function collectFigurines(player)
 	local list = {}
 	local items = {}
-
-	local ammo = player:getSlotItem(CONST_SLOT_AMMO)
-	if ammo and FIGURINES[ammo:getId()] then
-		list[#list + 1] = {
-			id = ammo:getId(),
-			name = FIGURINES[ammo:getId()],
-			tier = parseTier(ammo),
-			equipped = true,
-		}
-		items[#items + 1] = { item = ammo, equipped = true }
-	end
 
 	local function scanContainer(container)
 		if not container or not container:isContainer() then
