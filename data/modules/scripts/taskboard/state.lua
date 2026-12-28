@@ -155,7 +155,7 @@ return function(api)
 
 				local marker = integer(task.marker, api.taskKind.normal, api.taskKind.gold)
 				local expVal = integer(task.experience, 0, 0xFFFFFFFF)
-				if api.rules and type(api.rules.calculateBountyExperience) == "function" then
+				if expVal == 0 and api.rules and type(api.rules.calculateBountyExperience) == "function" then
 					expVal = api.rules.calculateBountyExperience(state.bounty.difficulty, required, marker)
 				end
 				local normalized = {
