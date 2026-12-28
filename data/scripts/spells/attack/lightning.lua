@@ -1,27 +1,111 @@
-local combat = Combat()
-combat:setParameter(COMBAT_PARAM_TYPE, COMBAT_ENERGYDAMAGE)
-combat:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_ENERGYAREA)
-combat:setParameter(COMBAT_PARAM_DISTANCEEFFECT, CONST_ANI_ENERGY)
-
 function onGetFormulaValues(player, level, maglevel)
 	local min = (level / 5) + (maglevel * 2.2) + 12
 	local max = (level / 5) + (maglevel * 3.4) + 21
 	return -min, -max
 end
 
-combat:setCallback(CALLBACK_PARAM_LEVELMAGICVALUE, "onGetFormulaValues")
-
 function getChainValue(creature)
 	local bounces = 6
 	return bounces + 1, 4, false
 end
 
-combat:setCallback(CALLBACK_PARAM_CHAINVALUE, "getChainValue")
+local function createLightningCombat(dmgType, effect, distanceEffect)
+	local c = Combat()
+	c:setParameter(COMBAT_PARAM_TYPE, dmgType)
+	c:setParameter(COMBAT_PARAM_EFFECT, effect)
+	c:setParameter(COMBAT_PARAM_DISTANCEEFFECT, distanceEffect)
+	c:setCallback(CALLBACK_PARAM_LEVELMAGICVALUE, "onGetFormulaValues")
+	c:setCallback(CALLBACK_PARAM_CHAINVALUE, "getChainValue")
+	return c
+end
+
+-- Dedicated Combat objects per element so async chain bounces never revert mid-chain
+local combats = {
+	[COMBAT_ENERGYDAMAGE] = createLightningCombat(COMBAT_ENERGYDAMAGE, CONST_ME_ENERGYAREA, CONST_ANI_ENERGY),
+	[COMBAT_FIREDAMAGE] = createLightningCombat(COMBAT_FIREDAMAGE, CONST_ME_FIREATTACK, CONST_ANI_FIRE),
+	[COMBAT_DEATHDAMAGE] = createLightningCombat(COMBAT_DEATHDAMAGE, CONST_ME_MORTAREA, CONST_ANI_SUDDENDEATH),
+}
+
+local chainTokenSeq = 0
+local CHAIN_ACTIVE_WINDOW_MS = 1000
 
 local spell = Spell("instant")
 
 function spell.onCastSpell(creature, var)
-	return (StanceSystem and StanceSystem.executeSorcererSpell and select(1, StanceSystem.executeSorcererSpell(creature, combat, var, COMBAT_ENERGYDAMAGE, CONST_ME_ENERGYAREA, CONST_ANI_ENERGY, "strike")) or combat:execute(creature, var))
+	local defaultCombat = combats[COMBAT_ENERGYDAMAGE]
+	local player = creature and creature:getPlayer() or nil
+	if not player or not StanceSystem or not StanceSystem.getActiveStance then
+		return defaultCombat:execute(creature, var)
+	end
+
+	local stanceKey = StanceSystem.getActiveStance(player)
+	if stanceKey ~= "flames" and stanceKey ~= "thunder" and stanceKey ~= "decay" then
+		return defaultCombat:execute(creature, var)
+	end
+
+	local def = StanceSystem.Definitions and StanceSystem.Definitions[stanceKey] or nil
+	if not def then
+		return defaultCombat:execute(creature, var)
+	end
+
+	local pid = player:getId()
+	local state = StanceSystem.ConversionState[pid]
+	if not state or state.stance ~= stanceKey then
+		state = { stance = stanceKey, armed = false }
+		StanceSystem.ConversionState[pid] = state
+	end
+
+	chainTokenSeq = chainTokenSeq + 1
+	local token = chainTokenSeq
+
+	-- Natural Energy match (Master of Thunder): keep ActiveInstantSpell alive for all async bounces
+	if def.element == COMBAT_ENERGYDAMAGE then
+		StanceSystem.ActiveInstantSpell[pid] = {
+			stance = stanceKey,
+			converted = false,
+			naturalElement = COMBAT_ENERGYDAMAGE,
+			chainToken = token,
+		}
+		local ok = defaultCombat:execute(creature, var)
+		if ok then
+			state.armed = true
+			addEvent(function()
+				local cur = StanceSystem.ActiveInstantSpell[pid]
+				if cur and cur.chainToken == token then
+					StanceSystem.ActiveInstantSpell[pid] = nil
+				end
+			end, CHAIN_ACTIVE_WINDOW_MS)
+		else
+			StanceSystem.ActiveInstantSpell[pid] = nil
+		end
+		return ok
+	end
+
+	-- Armed conversion (Master of Flames / Master of Decay): use dedicated element Combat for all bounces
+	if state.armed and combats[def.element] then
+		local convCombat = combats[def.element]
+		StanceSystem.ActiveInstantSpell[pid] = {
+			stance = stanceKey,
+			converted = true,
+			naturalElement = COMBAT_ENERGYDAMAGE,
+			chainToken = token,
+		}
+		local ok = convCombat:execute(creature, var)
+		if ok then
+			state.armed = false
+			addEvent(function()
+				local cur = StanceSystem.ActiveInstantSpell[pid]
+				if cur and cur.chainToken == token then
+					StanceSystem.ActiveInstantSpell[pid] = nil
+				end
+			end, CHAIN_ACTIVE_WINDOW_MS)
+		else
+			StanceSystem.ActiveInstantSpell[pid] = nil
+		end
+		return ok
+	end
+
+	return defaultCombat:execute(creature, var)
 end
 
 spell:group("attack", "special")
