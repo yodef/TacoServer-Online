@@ -9060,7 +9060,7 @@ void ProtocolGame::sendAddContainerItem(uint8_t cid, uint16_t slot, const std::s
 	msg.add<uint16_t>(slot);
 	AddItem(msg, item);
 	writeToOutputBuffer(msg);
-	if (player && !player->m_managedContainers.empty()) {
+	if (player && item && item->getContainer() && !player->m_managedContainers.empty()) {
 		sendManagedContainerPositions(false);
 	}
 }
