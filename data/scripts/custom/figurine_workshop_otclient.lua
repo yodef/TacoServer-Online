@@ -18,11 +18,11 @@ local CRYSTALS = {
 }
 
 local RECIPES = {
-	{ key = "managem", name = "Managem Crystal", id = 29287, reqs = { { 23491, 3 }, { 22723, 5 } } },
-	{ key = "spirit", name = "Spirit Crystal", id = 29289, reqs = { { 23489, 3 }, { 22723, 5 } } },
-	{ key = "shining", name = "Shining Crystal", id = 29288, reqs = { { 23490, 3 }, { 22723, 5 } } },
-	{ key = "bloody", name = "Bloody Crystal", id = 24964, reqs = { { 23493, 3 }, { 22723, 5 } } },
-	{ key = "void", name = "Void Crystal", id = 39037, reqs = { { 23492, 3 }, { 22723, 5 } } },
+	{ key = "managem", name = "Managem Crystal", id = 29287, reqs = { { 23491, 1 }, { 22723, 5 } } },
+	{ key = "spirit", name = "Spirit Crystal", id = 29289, reqs = { { 23489, 1 }, { 22723, 5 } } },
+	{ key = "shining", name = "Shining Crystal", id = 29288, reqs = { { 23490, 1 }, { 22723, 5 } } },
+	{ key = "bloody", name = "Bloody Crystal", id = 24964, reqs = { { 23493, 1 }, { 22723, 5 } } },
+	{ key = "void", name = "Void Crystal", id = 39037, reqs = { { 23492, 1 }, { 22723, 5 } } },
 	{
 		key = "rainbow",
 		name = "Rainbow Crystal",
