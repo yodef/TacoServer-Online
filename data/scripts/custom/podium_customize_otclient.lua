@@ -193,8 +193,14 @@ local function applyPodium(player, pos, itemId, podiumVisible, monsterVisible, d
 		item:removeAttribute(ITEM_ATTRIBUTE_NAME)
 	end
 
-	-- Refresh item on tile for nearby players
-	item:moveTo(pos)
+	-- Force RemoveTileItem + AddTileItem so nearby clients re-render podium attributes
+	local cloned = item:clone()
+	if cloned then
+		item:remove()
+		cloned:moveTo(pos)
+	else
+		item:transform(itemId)
+	end
 	player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Podium updated.")
 	player:sendExtendedOpcode(OPCODE_PODIUM, '{"action":"ok"}')
 end
