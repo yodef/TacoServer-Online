@@ -111,7 +111,7 @@ local function sendPodiumOpen(player, pos, itemId)
 	elseif isBoss then
 		for _, e in ipairs(cachedBosses) do
 			local bRace = e.bossRaceId or 0
-			if bRace > 0 and player.getBosstiaryLevel and player:getBosstiaryLevel(bRace) >= 2 then
+			if bRace > 0 and player.getBosstiaryLevel and (tonumber(player:getBosstiaryLevel(e.name)) or 0) >= 2 then
 				listJson[#listJson + 1] = string.format('{"n":"%s","lt":%d,"h":%d,"b":%d,"l":%d,"f":%d,"a":%d}',
 					jsonEscape(e.name), e.lt, e.h, e.b, e.l, e.f, e.a)
 			end
