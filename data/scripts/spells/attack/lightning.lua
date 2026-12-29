@@ -1,29 +1,58 @@
-function onGetFormulaValues(player, level, maglevel)
+local function calcLightningDamage(player, level, maglevel)
 	local min = (level / 5) + (maglevel * 2.2) + 12
 	local max = (level / 5) + (maglevel * 3.4) + 21
 	return -min, -max
 end
 
-function getChainValue(creature)
+local function calcLightningChain(creature)
 	local bounces = 6
 	return bounces + 1, 4, false
 end
 
-local function createLightningCombat(dmgType, effect, distanceEffect)
-	local c = Combat()
-	c:setParameter(COMBAT_PARAM_TYPE, dmgType)
-	c:setParameter(COMBAT_PARAM_EFFECT, effect)
-	c:setParameter(COMBAT_PARAM_DISTANCEEFFECT, distanceEffect)
-	c:setCallback(CALLBACK_PARAM_LEVELMAGICVALUE, "onGetFormulaValues")
-	c:setCallback(CALLBACK_PARAM_CHAINVALUE, "getChainValue")
-	return c
+local combatEnergy = Combat()
+combatEnergy:setParameter(COMBAT_PARAM_TYPE, COMBAT_ENERGYDAMAGE)
+combatEnergy:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_ENERGYAREA)
+combatEnergy:setParameter(COMBAT_PARAM_DISTANCEEFFECT, CONST_ANI_ENERGY)
+function onGetFormulaValuesEnergy(player, level, maglevel)
+	return calcLightningDamage(player, level, maglevel)
 end
+function getChainValueEnergy(creature)
+	return calcLightningChain(creature)
+end
+combatEnergy:setCallback(CALLBACK_PARAM_LEVELMAGICVALUE, "onGetFormulaValuesEnergy")
+combatEnergy:setCallback(CALLBACK_PARAM_CHAINVALUE, "getChainValueEnergy")
+
+local combatFire = Combat()
+combatFire:setParameter(COMBAT_PARAM_TYPE, COMBAT_FIREDAMAGE)
+combatFire:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_FIREATTACK)
+combatFire:setParameter(COMBAT_PARAM_DISTANCEEFFECT, CONST_ANI_FIRE)
+function onGetFormulaValuesFire(player, level, maglevel)
+	return calcLightningDamage(player, level, maglevel)
+end
+function getChainValueFire(creature)
+	return calcLightningChain(creature)
+end
+combatFire:setCallback(CALLBACK_PARAM_LEVELMAGICVALUE, "onGetFormulaValuesFire")
+combatFire:setCallback(CALLBACK_PARAM_CHAINVALUE, "getChainValueFire")
+
+local combatDeath = Combat()
+combatDeath:setParameter(COMBAT_PARAM_TYPE, COMBAT_DEATHDAMAGE)
+combatDeath:setParameter(COMBAT_PARAM_EFFECT, CONST_ME_MORTAREA)
+combatDeath:setParameter(COMBAT_PARAM_DISTANCEEFFECT, CONST_ANI_SUDDENDEATH)
+function onGetFormulaValuesDeath(player, level, maglevel)
+	return calcLightningDamage(player, level, maglevel)
+end
+function getChainValueDeath(creature)
+	return calcLightningChain(creature)
+end
+combatDeath:setCallback(CALLBACK_PARAM_LEVELMAGICVALUE, "onGetFormulaValuesDeath")
+combatDeath:setCallback(CALLBACK_PARAM_CHAINVALUE, "getChainValueDeath")
 
 -- Dedicated Combat objects per element so async chain bounces never revert mid-chain
 local combats = {
-	[COMBAT_ENERGYDAMAGE] = createLightningCombat(COMBAT_ENERGYDAMAGE, CONST_ME_ENERGYAREA, CONST_ANI_ENERGY),
-	[COMBAT_FIREDAMAGE] = createLightningCombat(COMBAT_FIREDAMAGE, CONST_ME_FIREATTACK, CONST_ANI_FIRE),
-	[COMBAT_DEATHDAMAGE] = createLightningCombat(COMBAT_DEATHDAMAGE, CONST_ME_MORTAREA, CONST_ANI_SUDDENDEATH),
+	[COMBAT_ENERGYDAMAGE] = combatEnergy,
+	[COMBAT_FIREDAMAGE] = combatFire,
+	[COMBAT_DEATHDAMAGE] = combatDeath,
 }
 
 local chainTokenSeq = 0
