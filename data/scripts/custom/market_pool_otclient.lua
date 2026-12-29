@@ -59,7 +59,7 @@ local function sendMarketPool(player)
 			local ownerName = (anonymous == 1) and "Anonymous" or (result.getString(resultId, "name") or "Unknown")
 
 			local it = ItemType(itemTypeId)
-			local clientId = it and it:getClientId() or itemTypeId
+			local clientId = itemTypeId
 			local itemName = (it and it:getName() ~= "") and it:getName() or ("Item " .. tostring(itemTypeId))
 
 			offersJson[#offersJson + 1] = encodeOfferJson({
