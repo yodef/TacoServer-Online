@@ -128,6 +128,7 @@ local itemsTable = {
 	{ itemName = "spellbook of warding", clientId = 8073, buy = 18000, sell = 8000 },
 	},
 	["valuables"] = {
+	{ itemName = "sliver", clientId = 37109, sell = 3500 },
 	{ itemName = "amber", clientId = 32626, sell = 20000 },
 	{ itemName = "lesser guardian gem", clientId = 44602, buy = 11000, sell = 2500 },
 	{ itemName = "lesser marksman gem", clientId = 44605, buy = 11000, sell = 2500 },
