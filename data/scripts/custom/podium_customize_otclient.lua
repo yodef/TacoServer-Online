@@ -37,6 +37,8 @@ local function buildCreatureLists()
 			if outfit and ((outfit.lookType and outfit.lookType > 0) or (outfit.lookTypeEx and outfit.lookTypeEx > 0)) then
 				local entry = {
 					name = name,
+					raceId = (mType.raceId and mType:raceId()) or 0,
+					bossRaceId = (mType.bossRaceId and mType:bossRaceId()) or 0,
 					lt = outfit.lookType or 0,
 					ltex = outfit.lookTypeEx or 0,
 					h = outfit.lookHead or 0,
@@ -92,12 +94,36 @@ local function sendPodiumOpen(player, pos, itemId)
 	end
 	buildCreatureLists()
 	local isBoss = (itemId == PODIUM_BOSS_ID)
-	local list = isBoss and cachedBosses or cachedMonsters
+	local isRenown = (itemId == 35973 or itemId == 35974)
 	local listJson = {}
-	for i = 1, math.min(#list, 600) do
-		local e = list[i]
-		listJson[#listJson + 1] = string.format('{"n":"%s","lt":%d,"h":%d,"b":%d,"l":%d,"f":%d,"a":%d}',
-			jsonEscape(e.name), e.lt, e.h, e.b, e.l, e.f, e.a)
+	if isRenown then
+		-- Unlocked player outfits (check common outfit lookTypes via player:hasOutfit)
+		for lookType = 128, 1900 do
+			if player:hasOutfit(lookType) then
+				local addon = 0
+				if player:hasOutfit(lookType, 3) then addon = 3
+				elseif player:hasOutfit(lookType, 2) then addon = 2
+				elseif player:hasOutfit(lookType, 1) then addon = 1 end
+				listJson[#listJson + 1] = string.format('{"n":"Outfit %d","lt":%d,"h":95,"b":114,"l":95,"f":114,"a":%d}',
+					lookType, lookType, addon)
+			end
+		end
+	elseif isBoss then
+		for _, e in ipairs(cachedBosses) do
+			local bRace = e.bossRaceId or 0
+			if bRace > 0 and player.getBosstiaryLevel and player:getBosstiaryLevel(bRace) >= 2 then
+				listJson[#listJson + 1] = string.format('{"n":"%s","lt":%d,"h":%d,"b":%d,"l":%d,"f":%d,"a":%d}',
+					jsonEscape(e.name), e.lt, e.h, e.b, e.l, e.f, e.a)
+			end
+		end
+	else
+		for _, e in ipairs(cachedMonsters) do
+			local mRace = e.raceId or 0
+			if mRace > 0 and player.isMonsterBestiaryUnlocked and player:isMonsterBestiaryUnlocked(mRace) then
+				listJson[#listJson + 1] = string.format('{"n":"%s","lt":%d,"h":%d,"b":%d,"l":%d,"f":%d,"a":%d}',
+					jsonEscape(e.name), e.lt, e.h, e.b, e.l, e.f, e.a)
+			end
+		end
 	end
 
 	local podiumVisible = tonumber(item:getCustomAttribute("PodiumVisible"))
