@@ -220,7 +220,9 @@ function housesOpcode.onExtendedOpcode(player, opcode, buffer)
 			return true
 		end
 		local now = os.time()
-		local bidEnd = (cur and cur.bidEndDate and cur.bidEndDate > now) and cur.bidEndDate or (now + 7 * 86400)
+		local daysToClose = (configKeys.DAYS_TO_CLOSE_BID and configManager.getNumber(configKeys.DAYS_TO_CLOSE_BID)) or 1
+		if daysToClose < 1 then daysToClose = 1 end
+		local bidEnd = (cur and cur.bidEndDate and cur.bidEndDate > now) and cur.bidEndDate or (now + daysToClose * 86400)
 		local newHighest = curHighest
 		local newBidder = playerGuid
 		local newBidderName = player:getName()
