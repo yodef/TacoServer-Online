@@ -176,6 +176,80 @@ function housesOpcode.onExtendedOpcode(player, opcode, buffer)
 	if action == "list" then
 		local town = buffer:match('"town"%s*:%s*"([^"]*)"') or ""
 		handleHouseRequest(player, town)
+	elseif action == "bid" then
+		local houseId = tonumber(buffer:match('"houseId"%s*:%s*(%d+)')) or 0
+		local value = tonumber(buffer:match('"value"%s*:%s*(%d+)')) or 0
+		local town = buffer:match('"town"%s*:%s*"([^"]*)"') or ""
+		if houseId <= 0 or value <= 0 then
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "Invalid bid parameters.")
+			return true
+		end
+		local house = House(houseId)
+		if not house then
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "House not found.")
+			return true
+		end
+		if (house:getOwnerGuid() or 0) > 0 then
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "This house is already owned.")
+			return true
+		end
+		local minBuyLevel = configManager.getNumber(configKeys.HOUSE_BUY_LEVEL) or 100
+		if player:getLevel() < minBuyLevel then
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("You need at least level %d to bid on a house.", minBuyLevel))
+			return true
+		end
+		local playerGuid = player:getGuid()
+		local rent = house:getRent() or 0
+		local aucMap = loadAuctionInfoMap()
+		for hid, a in pairs(aucMap) do
+			if a.bidder == playerGuid and hid ~= houseId and a.state == 0 then
+				player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You already have an active bid on another house.")
+				return true
+			end
+		end
+		local cur = aucMap[houseId]
+		local curHighest = (cur and cur.highestBid) or 0
+		local curInternal = (cur and cur.internalBid) or 0
+		local curBidder = (cur and cur.bidder) or 0
+		if curBidder ~= playerGuid and value <= curHighest then
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("Your bid must be higher than %d gold.", curHighest))
+			return true
+		end
+		if player:getBankBalance() < (value + rent) then
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("You need %d gold in your bank account (bid + first month rent).", value + rent))
+			return true
+		end
+		local now = os.time()
+		local bidEnd = (cur and cur.bidEndDate and cur.bidEndDate > now) and cur.bidEndDate or (now + 7 * 86400)
+		local newHighest = curHighest
+		local newBidder = playerGuid
+		local newBidderName = player:getName()
+		local newInternal = value
+		if curBidder == 0 then
+			newHighest = 1
+		elseif curBidder == playerGuid then
+			if value < curHighest then
+				player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You cannot lower your bid below the current highest bid.")
+				return true
+			end
+			newHighest = curHighest
+		elseif value <= curInternal then
+			newHighest = value
+			newBidder = curBidder
+			newBidderName = cur.bidderName
+			newInternal = curInternal
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, "You have been outbid by the current bidder's maximum limit.")
+		else
+			newHighest = curInternal + 1
+		end
+		db.query(string.format(
+			"UPDATE `houses` SET `bidder` = %d, `bidder_name` = %s, `highest_bid` = %d, `internal_bid` = %d, `bid_end_date` = %d, `state` = 0 WHERE `id` = %d",
+			newBidder, db.escapeString(newBidderName), newHighest, newInternal, bidEnd, houseId
+		))
+		if newBidder == playerGuid then
+			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("Your bid limit of %d gold on %s has been placed!", value, house:getName()))
+		end
+		handleHouseRequest(player, town)
 	end
 	return true
 end
