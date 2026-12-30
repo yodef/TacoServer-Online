@@ -3906,7 +3906,7 @@ ReturnValue Game::processLootItems(const std::shared_ptr<Player> &player, std::s
 			if (remainderCount == 0) {
 				return RETURNVALUE_NOERROR;
 			}
-			if (current->size() >= current->capacity()) {
+			if (current->size() >= current->capacity() && !current->hasPagination()) {
 				continue;
 			}
 			lastRet = processMoveOrAddItemToLootContainer(item, current, remainderCount, player);
