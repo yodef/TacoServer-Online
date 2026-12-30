@@ -1091,7 +1091,8 @@ void Container::internalAddThing(uint32_t, const std::shared_ptr<Thing> &thing) 
 }
 
 uint16_t Container::getFreeSlots() const {
-	uint16_t counter = std::max<uint16_t>(0, capacity() - size());
+	const auto limit = hasPagination() ? static_cast<int32_t>(m_maxItems) : static_cast<int32_t>(capacity());
+	uint16_t counter = static_cast<uint16_t>(std::max<int32_t>(0, limit - static_cast<int32_t>(size())));
 
 	for (const auto &item : itemlist) {
 		if (const auto &container = item->getContainer()) {
