@@ -4209,13 +4209,43 @@ std::shared_ptr<Item> searchForItem(const std::shared_ptr<Container> &container,
 		return nullptr;
 	}
 
+	std::shared_ptr<Item> bestItem = nullptr;
+	bool bestHasDuration = false;
+	uint32_t bestDuration = std::numeric_limits<uint32_t>::max();
+	uint16_t bestCharges = std::numeric_limits<uint16_t>::max();
+
 	for (ContainerIterator it = container->iterator(); it.hasNext(); it.advance()) {
-		if ((*it)->getID() == itemId && (!hasTier || (*it)->getTier() == tier)) {
-			return *it;
+		const auto &candidate = *it;
+		if (candidate->getID() != itemId || (hasTier && candidate->getTier() != tier)) {
+			continue;
+		}
+
+		const bool hasDuration = candidate->hasAttribute(ItemAttribute_t::DURATION);
+		const uint32_t duration = hasDuration ? candidate->getDuration() : std::numeric_limits<uint32_t>::max();
+		const uint16_t charges = candidate->getCharges();
+
+		if (!bestItem) {
+			bestItem = candidate;
+			bestHasDuration = hasDuration;
+			bestDuration = duration;
+			bestCharges = charges;
+			continue;
+		}
+
+		// Smart equip: prioritize already-used items with the lowest remaining duration
+		if (hasDuration && (!bestHasDuration || duration < bestDuration)) {
+			bestItem = candidate;
+			bestHasDuration = true;
+			bestDuration = duration;
+			bestCharges = charges;
+		} else if (!hasDuration && !bestHasDuration && charges > 0 && (bestCharges == 0 || charges < bestCharges)) {
+			// For charged items without duration, prioritize lowest remaining charges
+			bestItem = candidate;
+			bestCharges = charges;
 		}
 	}
 
-	return nullptr;
+	return bestItem;
 }
 
 Slots_t getSlotType(const ItemType &it) {
