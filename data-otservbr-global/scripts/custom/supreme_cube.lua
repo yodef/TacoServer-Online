@@ -67,6 +67,12 @@ function supremeCube.onUse(player, item, fromPosition, target, toPosition, isHot
         return false
     end
 
+    local client = player:getClient()
+    if _G.TacoSupremeCube and client and client.os and client.os >= CLIENTOS_OTCLIENT_LINUX then
+        _G.TacoSupremeCube.open(player)
+        return true
+    end
+
     local window = ModalWindow({
         title = "Supreme Cube",
         message = "Select a City - Price: " .. config.price .. " gold.",
