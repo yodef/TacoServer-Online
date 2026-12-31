@@ -25,6 +25,9 @@ function spell.onCastSpell(creature, variant)
 	player:removeCondition(CONDITION_ATTRIBUTES, CONDITIONID_COMBAT, AttrSubId_VirtueOfJustice)
 
 	player:setVirtue(Virtue_Justice)
+		if StanceSystem and StanceSystem.sendActiveState then
+			StanceSystem.sendActiveState(player)
+		end
 
 	local hasSerene = player:getCondition(CONDITION_SERENE, CONDITIONID_DEFAULT)
 	if hasSerene then

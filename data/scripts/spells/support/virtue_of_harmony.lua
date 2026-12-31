@@ -9,6 +9,9 @@ function spell.onCastSpell(creature, variant)
 	if player then
 		player:removeCondition(CONDITION_ATTRIBUTES, CONDITIONID_COMBAT, AttrSubId_VirtueOfJustice)
 		player:setVirtue(Virtue_Harmony)
+		if StanceSystem and StanceSystem.sendActiveState then
+			StanceSystem.sendActiveState(player)
+		end
 		return combat:execute(player, variant)
 	end
 	return false

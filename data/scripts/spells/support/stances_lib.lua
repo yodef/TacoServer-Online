@@ -7,6 +7,37 @@ StanceSystem.SUBID_PALADIN  = AttrSubId_Sharpshooter or 10
 StanceSystem.SUBID_SORCERER = 1200
 StanceSystem.SUBID_DRUID    = 1300
 StanceSystem.SUBID_AURA_DEBUFF = 1250
+StanceSystem.OPCODE_ACTIVE_STANCES = 225
+
+function StanceSystem.getVirtueKey(player)
+	if not player or not player.getVirtue then
+		return ""
+	end
+	local v = player:getVirtue()
+	if v == Virtue_Harmony then
+		return "virtue-harmony"
+	elseif v == Virtue_Justice then
+		return "virtue-justice"
+	elseif v == Virtue_Sustain then
+		return "virtue-sustain"
+	end
+	return ""
+end
+
+function StanceSystem.sendActiveState(player)
+	if not player then
+		return
+	end
+	local payload = {
+		stance = StanceSystem.getActiveStance(player) or "",
+		aura = StanceSystem.getActiveAura(player) or "",
+		virtue = StanceSystem.getVirtueKey(player) or "",
+	}
+	local ok, encoded = pcall(json.encode, payload)
+	if ok and encoded then
+		player:sendExtendedOpcode(StanceSystem.OPCODE_ACTIVE_STANCES, encoded)
+	end
+end
 
 -- Runtime tracking tables (in-memory, fast O(1))
 StanceSystem.ConversionState = StanceSystem.ConversionState or {}
@@ -221,6 +252,7 @@ function StanceSystem.toggle(player, stanceKey, effect)
 		StanceSystem.removeCurrentStance(player)
 		player:sendTextMessage(MESSAGE_LOOK, string.format("You deactivated %s Stance and returned to Neutral.", def.name))
 		player:getPosition():sendMagicEffect(CONST_ME_POFF)
+		StanceSystem.sendActiveState(player)
 		return true
 	end
 
@@ -237,6 +269,7 @@ function StanceSystem.toggle(player, stanceKey, effect)
 	if effect then
 		player:getPosition():sendMagicEffect(effect)
 	end
+	StanceSystem.sendActiveState(player)
 	return true
 end
 
@@ -254,6 +287,7 @@ function StanceSystem.toggleAura(player, auraKey, effect)
 		StanceSystem.removeCurrentAura(player)
 		player:sendTextMessage(MESSAGE_LOOK, string.format("You deactivated %s.", def.name))
 		player:getPosition():sendMagicEffect(CONST_ME_POFF)
+		StanceSystem.sendActiveState(player)
 		return true
 	end
 
@@ -262,6 +296,7 @@ function StanceSystem.toggleAura(player, auraKey, effect)
 	if effect then
 		player:getPosition():sendMagicEffect(effect)
 	end
+	StanceSystem.sendActiveState(player)
 	return true
 end
 
@@ -291,6 +326,14 @@ function StanceSystem.onLogin(player)
 			player:sendTextMessage(MESSAGE_LOOK, string.format("Active Aura: %s (%s).", auraDef.name, auraDef.desc))
 		end
 	end
+
+	local pid = player:getId()
+	addEvent(function()
+		local p = Player(pid)
+		if p then
+			StanceSystem.sendActiveState(p)
+		end
+	end, 500)
 end
 
 -- Druid Shared Conservation: 30% bounce heal on Heal Friend / Nature's Embrace
