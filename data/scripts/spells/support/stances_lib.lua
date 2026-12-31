@@ -28,15 +28,11 @@ function StanceSystem.sendActiveState(player)
 	if not player then
 		return
 	end
-	local payload = {
-		stance = StanceSystem.getActiveStance(player) or "",
-		aura = StanceSystem.getActiveAura(player) or "",
-		virtue = StanceSystem.getVirtueKey(player) or "",
-	}
-	local ok, encoded = pcall(json.encode, payload)
-	if ok and encoded then
-		player:sendExtendedOpcode(StanceSystem.OPCODE_ACTIVE_STANCES, encoded)
-	end
+	local stance = StanceSystem.getActiveStance(player) or ""
+	local aura = StanceSystem.getActiveAura(player) or ""
+	local virtue = StanceSystem.getVirtueKey(player) or ""
+	local encoded = string.format('{"stance":"%s","aura":"%s","virtue":"%s"}', stance, aura, virtue)
+	player:sendExtendedOpcode(StanceSystem.OPCODE_ACTIVE_STANCES, encoded)
 end
 
 -- Runtime tracking tables (in-memory, fast O(1))
