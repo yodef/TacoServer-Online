@@ -258,12 +258,12 @@ local function handleDonate(player, zoneId, amount)
 	local lv = LEVELS[s.level]
 	if leveledUp then
 		Game.broadcastMessage(string.format(
-			"[Zone Boost] %s reached Level %d! (+%d%% Respawn, +%d%% EXP, +%d%% Loot for 7 days) — thanks to %s!",
+			"[Zone Boost] %s reached Level %d! (+%d%% Respawn, +%d%% EXP, +%d%% Loot for 7 days) - thanks to %s!",
 			z.name, s.level, lv.respawn, lv.exp, lv.loot, player:getName()
 		), MESSAGE_EVENT_ADVANCE)
 	elseif renewed then
 		Game.broadcastMessage(string.format(
-			"[Zone Boost] %s (Level 5 MAX) was renewed for 7 more days! (+%d%% Respawn, +%d%% EXP, +%d%% Loot) — thanks to %s!",
+			"[Zone Boost] %s (Level 5 MAX) was renewed for 7 more days! (+%d%% Respawn, +%d%% EXP, +%d%% Loot) - thanks to %s!",
 			z.name, lv.respawn, lv.exp, lv.loot, player:getName()
 		), MESSAGE_EVENT_ADVANCE)
 	else
