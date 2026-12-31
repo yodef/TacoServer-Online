@@ -5,10 +5,11 @@
 --   Lvl 3: 10M gp -> +100% respawn, +40% EXP, +30% loot
 --   Lvl 4: 15M gp -> +100% respawn, +70% EXP, +70% loot
 --   Lvl 5: 20M gp -> +150% respawn, +100% EXP, +100% loot
---   Renew (at Lvl 5): 10M gp -> resets timer back to 7 days (repeatable)
+--   Renew (at Lvl 5): 10M gp -> tops timer up to 24 hours (repeatable)
 
 local OPCODE_ZONES = 222
-local DURATION_SECONDS = 7 * 24 * 3600
+local DURATION_SECONDS = 48 * 3600 -- 2 days on level upgrade
+local RENEW_DURATION_SECONDS = 24 * 3600 -- up to 24 hours on Level 5 renew
 local RENEW_COST = 10000000
 
 local LEVELS = {
@@ -245,10 +246,10 @@ local function handleDonate(player, zoneId, amount)
 		end
 	end
 
-	-- At MAX level, donating RENEW_COST resets the 7-day timer (repeatable)
-	if s.level >= MAX_LEVEL and s.donated >= RENEW_COST then
+	-- At MAX level, donating RENEW_COST tops the timer up to 24 hours (never shrinks longer timers)
+	if not leveledUp and s.level >= MAX_LEVEL and s.donated >= RENEW_COST then
 		s.donated = s.donated - RENEW_COST
-		s.expiresAt = now + DURATION_SECONDS
+		s.expiresAt = math.max(s.expiresAt, now + RENEW_DURATION_SECONDS)
 		renewed = true
 	end
 
@@ -258,12 +259,12 @@ local function handleDonate(player, zoneId, amount)
 	local lv = LEVELS[s.level]
 	if leveledUp then
 		Game.broadcastMessage(string.format(
-			"[Zone Boost] %s reached Level %d! (+%d%% Respawn, +%d%% EXP, +%d%% Loot for 7 days) - thanks to %s!",
+			"[Zone Boost] %s reached Level %d! (+%d%% Respawn, +%d%% EXP, +%d%% Loot for 48 hours) - thanks to %s!",
 			z.name, s.level, lv.respawn, lv.exp, lv.loot, player:getName()
 		), MESSAGE_EVENT_ADVANCE)
 	elseif renewed then
 		Game.broadcastMessage(string.format(
-			"[Zone Boost] %s (Level 5 MAX) was renewed for 7 more days! (+%d%% Respawn, +%d%% EXP, +%d%% Loot) - thanks to %s!",
+			"[Zone Boost] %s (Level 5 MAX) was renewed up to 24 hours! (+%d%% Respawn, +%d%% EXP, +%d%% Loot) - thanks to %s!",
 			z.name, lv.respawn, lv.exp, lv.loot, player:getName()
 		), MESSAGE_EVENT_ADVANCE)
 	else
