@@ -29,6 +29,8 @@ struct spawnBlock_t {
 
 class SpawnMonster : public SharedObject {
 public:
+	static void setZoneRespawnBoost(const std::string &zoneId, int32_t x1, int32_t y1, int32_t z1, int32_t x2, int32_t y2, int32_t z2, uint32_t pct);
+	static uint32_t getZoneRespawnBoostPct(const Position &pos);
 	SpawnMonster(Position initPos, int32_t initRadius) :
 		centerPos(initPos), radius(initRadius) { }
 	~SpawnMonster();

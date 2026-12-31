@@ -7,7 +7,41 @@
  * Website: https://docs.opentibiabr.com/
  */
 
+#include <mutex>
+#include <unordered_map>
 #include "creatures/monsters/spawns/spawn_monster.hpp"
+
+namespace {
+	struct ZoneRespawnBoostEntry {
+		int32_t x1, y1, z1, x2, y2, z2;
+		uint32_t pct;
+	};
+	std::unordered_map<std::string, ZoneRespawnBoostEntry> g_zoneRespawnBoosts;
+	std::mutex g_zoneRespawnBoostsMutex;
+}
+
+void SpawnMonster::setZoneRespawnBoost(const std::string &zoneId, int32_t x1, int32_t y1, int32_t z1, int32_t x2, int32_t y2, int32_t z2, uint32_t pct) {
+	std::lock_guard<std::mutex> lock(g_zoneRespawnBoostsMutex);
+	if (pct == 0) {
+		g_zoneRespawnBoosts.erase(zoneId);
+	} else {
+		g_zoneRespawnBoosts[zoneId] = { x1, y1, z1, x2, y2, z2, pct };
+	}
+}
+
+uint32_t SpawnMonster::getZoneRespawnBoostPct(const Position &pos) {
+	std::lock_guard<std::mutex> lock(g_zoneRespawnBoostsMutex);
+	uint32_t best = 0;
+	for (const auto &[_, e] : g_zoneRespawnBoosts) {
+		if (pos.x >= e.x1 && pos.x <= e.x2 && pos.y >= e.y1 && pos.y <= e.y2 && pos.z >= e.z1 && pos.z <= e.z2) {
+			if (e.pct > best) {
+				best = e.pct;
+			}
+		}
+	}
+	return best;
+}
+
 
 #include "config/configmanager.hpp"
 #include "creatures/monsters/monster.hpp"
@@ -289,7 +323,11 @@ void SpawnMonster::checkSpawnMonster() {
 			sb.lastSpawn = OTSYS_TIME();
 			continue;
 		}
-		if (OTSYS_TIME() < sb.lastSpawn + sb.interval) {
+		const uint32_t zoneBoostPct = getZoneRespawnBoostPct(sb.pos);
+		const uint32_t effectiveInterval = zoneBoostPct > 0
+			? std::max<uint32_t>(MONSTER_MINSPAWN_INTERVAL, (sb.interval * 100) / (100 + zoneBoostPct))
+			: sb.interval;
+		if (OTSYS_TIME() < sb.lastSpawn + effectiveInterval) {
 			continue;
 		}
 

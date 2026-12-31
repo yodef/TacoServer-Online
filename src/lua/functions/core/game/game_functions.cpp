@@ -16,6 +16,7 @@
 #include "creatures/players/player.hpp"
 #include "game/functions/game_reload.hpp"
 #include "game/game.hpp"
+#include "creatures/monsters/spawns/spawn_monster.hpp"
 #include "game/scheduling/dispatcher.hpp"
 #include "io/io_bosstiary.hpp"
 #include "io/iobestiary.hpp"
@@ -112,6 +113,7 @@ void GameFunctions::init(lua_State* L) {
 
 	Lua::registerMethod(L, "Game", "getMonstersByRace", GameFunctions::luaGameGetMonstersByRace);
 	Lua::registerMethod(L, "Game", "getMonstersByBestiaryStars", GameFunctions::luaGameGetMonstersByBestiaryStars);
+	Lua::registerMethod(L, "Game", "setZoneRespawnBoost", GameFunctions::luaGameSetZoneRespawnBoost);
 }
 
 // Game
@@ -1154,5 +1156,21 @@ int GameFunctions::luaGameGetMonstersByBestiaryStars(lua_State* L) {
 		Lua::pushSharedUserdata<MonsterType>(L, monsterType);
 		lua_rawseti(L, -2, ++index);
 	}
+	return 1;
+}
+
+
+int GameFunctions::luaGameSetZoneRespawnBoost(lua_State* L) {
+	// Game.setZoneRespawnBoost(zoneId, x1, y1, z1, x2, y2, z2, pct)
+	const std::string zoneId = Lua::getString(L, 1);
+	const auto x1 = Lua::getNumber<int32_t>(L, 2);
+	const auto y1 = Lua::getNumber<int32_t>(L, 3);
+	const auto z1 = Lua::getNumber<int32_t>(L, 4);
+	const auto x2 = Lua::getNumber<int32_t>(L, 5);
+	const auto y2 = Lua::getNumber<int32_t>(L, 6);
+	const auto z2 = Lua::getNumber<int32_t>(L, 7);
+	const auto pct = Lua::getNumber<uint32_t>(L, 8, 0);
+	SpawnMonster::setZoneRespawnBoost(zoneId, x1, y1, z1, x2, y2, z2, pct);
+	Lua::pushBoolean(L, true);
 	return 1;
 }
