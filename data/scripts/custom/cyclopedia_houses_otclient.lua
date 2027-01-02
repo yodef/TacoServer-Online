@@ -36,9 +36,127 @@ local function isOtcClient(player)
 	return client and client.os and client.os >= CLIENTOS_OTCLIENT_LINUX
 end
 
+local function ensureBidsTable()
+	db.query([[
+		CREATE TABLE IF NOT EXISTS `custom_house_bids` (
+			`house_id` INT UNSIGNED NOT NULL PRIMARY KEY,
+			`bidder` INT UNSIGNED NOT NULL DEFAULT 0,
+			`bidder_name` VARCHAR(255) NOT NULL DEFAULT '',
+			`highest_bid` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			`internal_bid` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			`bid_end_date` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			`state` TINYINT UNSIGNED NOT NULL DEFAULT 0
+		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+	]])
+end
+
+ensureBidsTable()
+
+-- One-time seed from existing houses bids that may still be in MySQL
+db.query([[
+	INSERT IGNORE INTO `custom_house_bids` (`house_id`, `bidder`, `bidder_name`, `highest_bid`, `internal_bid`, `bid_end_date`, `state`)
+	SELECT `id`, `bidder`, `bidder_name`, `highest_bid`, `internal_bid`, `bid_end_date`, `state`
+	FROM `houses`
+	WHERE `owner` = 0 AND `bidder` > 0 AND `bid_end_date` > 0
+]])
+
+local function saveHouseBid(houseId, bidder, bidderName, highestBid, internalBid, bidEndDate, state)
+	local escName = db.escapeString(bidderName or "")
+	db.query(string.format(
+		"REPLACE INTO `custom_house_bids` (`house_id`, `bidder`, `bidder_name`, `highest_bid`, `internal_bid`, `bid_end_date`, `state`) VALUES (%d, %d, %s, %d, %d, %d, %d)",
+		houseId, bidder, escName, highestBid, internalBid, bidEndDate, state or 0
+	))
+	db.query(string.format(
+		"UPDATE `houses` SET `bidder` = %d, `bidder_name` = %s, `highest_bid` = %d, `internal_bid` = %d, `bid_end_date` = %d, `state` = %d WHERE `id` = %d",
+		bidder, escName, highestBid, internalBid, bidEndDate, state or 0, houseId
+	))
+end
+
+local function clearHouseBid(houseId)
+	db.query("DELETE FROM `custom_house_bids` WHERE `house_id` = " .. tonumber(houseId))
+	db.query("UPDATE `houses` SET `bidder` = 0, `bidder_name` = '', `highest_bid` = 0, `internal_bid` = 0, `bid_end_date` = 0 WHERE `id` = " .. tonumber(houseId) .. " AND `owner` = 0")
+end
+
+local function getPlayerBankBalance(guid)
+	local p = Player(guid)
+	if p then
+		return p:getBankBalance() or 0, p
+	end
+	local res = db.storeQuery("SELECT `balance` FROM `players` WHERE `id` = " .. tonumber(guid) .. " LIMIT 1")
+	if res then
+		local bal = Result.getNumber(res, "balance") or 0
+		Result.free(res)
+		return bal, nil
+	end
+	return 0, nil
+end
+
+local function deductPlayerBankBalance(guid, amount, onlinePlayer)
+	if onlinePlayer then
+		onlinePlayer:setBankBalance(math.max(0, (onlinePlayer:getBankBalance() or 0) - amount))
+	else
+		db.query(string.format("UPDATE `players` SET `balance` = GREATEST(0, `balance` - %d) WHERE `id` = %d", amount, guid))
+	end
+end
+
+local function settleExpiredHouseBids()
+	local res = db.storeQuery("SELECT `house_id`, `bidder`, `bidder_name`, `highest_bid`, `internal_bid`, `bid_end_date`, `state` FROM `custom_house_bids`")
+	if not res then
+		return
+	end
+	local rows = {}
+	repeat
+		table.insert(rows, {
+			houseId = Result.getNumber(res, "house_id"),
+			bidder = Result.getNumber(res, "bidder") or 0,
+			bidderName = Result.getString(res, "bidder_name") or "",
+			highestBid = Result.getNumber(res, "highest_bid") or 0,
+			internalBid = Result.getNumber(res, "internal_bid") or 0,
+			bidEndDate = Result.getNumber(res, "bid_end_date") or 0,
+			state = Result.getNumber(res, "state") or 0,
+		})
+	until not Result.next(res)
+	Result.free(res)
+
+	local now = os.time()
+	for _, r in ipairs(rows) do
+		local house = House(r.houseId)
+		if not house or r.bidder <= 0 then
+			clearHouseBid(r.houseId)
+		elseif (house:getOwnerGuid() or 0) > 0 then
+			db.query("DELETE FROM `custom_house_bids` WHERE `house_id` = " .. tonumber(r.houseId))
+		elseif r.bidEndDate > 0 and now >= r.bidEndDate then
+			local cost = (r.highestBid or 0) + (house:getRent() or 0)
+			local bal, online = getPlayerBankBalance(r.bidder)
+			if bal >= cost then
+				deductPlayerBankBalance(r.bidder, cost, online)
+				house:setHouseOwner(r.bidder)
+				db.query("DELETE FROM `custom_house_bids` WHERE `house_id` = " .. tonumber(r.houseId))
+				local msg = string.format("[House Auction] Congratulations! You won %s for %d gold (%d bid + %d rent).", house:getName(), cost, r.highestBid, house:getRent() or 0)
+				if online then
+					online:sendTextMessage(MESSAGE_EVENT_ADVANCE, msg)
+				end
+				logger.info("[HouseAuction] Awarded house {} ({}) to {} (GUID {}) for {} gp", r.houseId, house:getName(), r.bidderName, r.bidder, cost)
+			else
+				clearHouseBid(r.houseId)
+				if online then
+					online:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("[House Auction] You lost your bid on %s due to insufficient bank balance (%d gold required).", house:getName(), cost))
+				end
+				logger.info("[HouseAuction] Cancelled expired bid on house {} ({}) for {} (GUID {}): insufficient balance {} < {}", r.houseId, house:getName(), r.bidderName, r.bidder, bal, cost)
+			end
+		else
+			-- Keep houses table synced for website/display even after server save overwrites it
+			db.query(string.format(
+				"UPDATE `houses` SET `bidder` = %d, `bidder_name` = %s, `highest_bid` = %d, `internal_bid` = %d, `bid_end_date` = %d, `state` = %d WHERE `id` = %d AND `owner` = 0",
+				r.bidder, db.escapeString(r.bidderName), r.highestBid, r.internalBid, r.bidEndDate, r.state or 0, r.houseId
+			))
+		end
+	end
+end
+
 local function loadAuctionInfoMap()
 	local map = {}
-	local res = db.storeQuery("SELECT `id`, `bidder`, `bidder_name`, `highest_bid`, `internal_bid`, `bid_end_date`, `state` FROM `houses` WHERE `bidder` > 0 OR `state` != 0")
+	local res = db.storeQuery("SELECT `house_id` AS `id`, `bidder`, `bidder_name`, `highest_bid`, `internal_bid`, `bid_end_date`, `state` FROM `custom_house_bids` WHERE `bidder` > 0")
 	if not res then
 		return map
 	end
@@ -244,10 +362,7 @@ function housesOpcode.onExtendedOpcode(player, opcode, buffer)
 		else
 			newHighest = curInternal + 1
 		end
-		db.query(string.format(
-			"UPDATE `houses` SET `bidder` = %d, `bidder_name` = %s, `highest_bid` = %d, `internal_bid` = %d, `bid_end_date` = %d, `state` = 0 WHERE `id` = %d",
-			newBidder, db.escapeString(newBidderName), newHighest, newInternal, bidEnd, houseId
-		))
+		saveHouseBid(houseId, newBidder, newBidderName, newHighest, newInternal, bidEnd, 0)
 		if newBidder == playerGuid then
 			player:sendTextMessage(MESSAGE_EVENT_ADVANCE, string.format("Your bid limit of %d gold on %s has been placed!", value, house:getName()))
 		end
@@ -263,3 +378,20 @@ function housesLogin.onLogin(player)
 	return true
 end
 housesLogin:register()
+
+local houseAuctionSettler = GlobalEvent("HouseAuctionSettler")
+function houseAuctionSettler.onThink(interval)
+	settleExpiredHouseBids()
+	return true
+end
+houseAuctionSettler:interval(60000)
+houseAuctionSettler:register()
+
+local houseAuctionStartup = GlobalEvent("HouseAuctionStartup")
+function houseAuctionStartup.onStartup()
+	addEvent(function()
+		settleExpiredHouseBids()
+	end, 3000)
+	return true
+end
+houseAuctionStartup:register()
